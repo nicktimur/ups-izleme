@@ -1,0 +1,31 @@
+# --- Gizli bilgiler (ASLA yuklenmez) ---
+# e-posta sunucusu ve PAROLA
+bildirim.json
+*.tmp
+
+# --- Sahaya ozel veriler: IP adresleri, MAC'ler, kayitlar ---
+# cihaz listesi (IP'ler), kesif sonuclari, MAC listesi
+cihazlar.json
+kesif.json
+mac_listesi.txt
+yoksayilan_alarmlar.txt
+# alarm gecmisi, olcumler, dokumler, cihaz yedekleri, uretici dokumanlari
+kayitlar/
+
+# --- Yerel ayar / medya ---
+alarm_sesi.*
+*.mp3
+*.wav
+*.m4a
+*.ogg
+
+# --- Yedekler ---
+_yedek_*/
+
+# --- Python / sistem ---
+__pycache__/
+*.pyc
+.DS_Store
+*.textClipping
+walk_*.txt
+*.csv
