@@ -1,5 +1,0 @@
-2026-12-13 11:49:39  DENEME HATASI  Şifreli bağlantıya (STARTTLS) geçerken: Sunucunun güvenlik sertifikası bu sunucu adına değil (SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)). Sunucu adına hosting firmasının verdiği giden posta (SMTP) adresini yazın; çoğu zaman mail.alanadi ya da hosting firmasının kendi sunucu adıdır.
-2026-12-13 11:49:44  DENEME HATASI  Şifreli bağlantıya (STARTTLS) geçerken: Sunucunun güvenlik sertifikası bu sunucu adına değil (SSLCertVerificationError [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)). Sunucu adına hosting firmasının verdiği giden posta (SMTP) adresini yazın; çoğu zaman mail.alanadi ya da hosting firmasının kendi sunucu adıdır.
-2026-12-13 11:56:12  DENEME GÖNDERİLDİ -> nicktimur@gmail.com
-2026-12-13 11:57:10  DENEME GÖNDERİLDİ -> nicktimur@gmail.com, isacooskun@gmail.com
-2026-12-13 11:58:22  DENEME GÖNDERİLDİ -> nicktimur@gmail.com, isacooskun@gmail.com, deniz.esen@marsdatacenter.com
