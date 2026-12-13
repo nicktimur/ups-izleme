@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false" data-mc-toc-path="Boss 1.2|[%=System.LinkedTitle%]">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Setting up a site</title>
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" />
+        <link href="../Resources/Stylesheets/Styles.css" rel="stylesheet" />
+        <script src="../../Resources/Scripts/custom.modernizr.js">
+        </script>
+        <script src="../../Resources/Scripts/jquery.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js">
+        </script>
+    </head>
+    <body>
+        <div class="wrapper">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="3" data-mc-toc="True"><span class="MCBreadcrumbsPrefix">You are here: </span>
+                </div>
+            </div>
+            <h4>Setting up a site</h4>
+            <h5>Introduction</h5>
+            <p>Devices to be monitored can be added to the system either through a manual procedure or using an automatic function, if the communication protocol supports it.</p>
+            <h5>How to set up a site</h5>
+            <ol class="Procedura_DropDown">
+                <li value="1">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Entering"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Entering site information</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; System pages &gt; Information<br />Configuration &gt; Setup Wizard &gt; Registration<br /></p>
+                            <p>In the <b>Site information</b> section, enter a <b>Name</b> and a reference <b>Telephone</b> number for the site.</p>
+                        </div>
+                    </div>
+                </li>
+                <li value="2">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Creating"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Creating a line of devices</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Site configuration <br />Site Configuration &gt; Setup Wizard &gt; Lines configuration</p>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Modbus and BACnet protocols support TCP/IP communication, while the CAREL protocol can only use serial communication.</p>
+                            <ol>
+                                <li value="1">Add a line.</li>
+                                <li value="2">For each line configure the <b>Connection</b> parameters.</li>
+                                <li value="3">If you use a USB/485 converter to identify the correct serial port, unplug the device from the USB port then use the <b>Detect USB</b>function .</li>
+                            </ol>
+                            <ol data-mc-continue="true">
+                                <li value="4">In <b>Devices</b>, select the type of device, specify how many addresses will be occupied and add them to the list.</li>
+                                <li value="5">If you have devices that use CAREL or BACnet protocols, use the <b>Auto Detect</b> function to automatically identify the connected devices.</li>
+                            </ol>
+                            <ol data-mc-continue="true">
+                                <li value="6">Click <b>Save</b>: lines where no communication port has yet been set are displayed in red.</li>
+                            </ol>
+                            <p>To delete a line, select it and click <b>Delete</b>: all the devices connected to it are deleted from the database.</p>
+                        </div>
+                    </div>
+                </li>
+                <li value="3">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Setting"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Setting up devices</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Site configuration<br />Site<br />Configuration &gt; Setup Wizard &gt; Lines configuration</p>
+                            <p>You can customize a standard physical device configuration.</p>
+                            <ol>
+                                <li value="1">Select the line including the devices you want to configure and click <b>Modify</b>.</li>
+                                <li value="2">For each device listed on the line, click <img src="../Resources/Images/Manual/Icons/settings_on_black_16x16.png" class="iconInText" style="width: 16;height: 16;" /> to open the device configuration pages.</li>
+                                <li value="3">In <b>Main</b>, enable or disable management for scheduled alarms (see <a href="alarms_manage_t.htm" class="MCXref xref">"Managing alarms"</a>), enter a description and select the images for the device. </li>
+                                <li value="4">In <b>Alarm variables</b>, enable all the alarm variables to be checked and set the check frequency. Assign a priority to the alarm generated by each variable.</li>
+                                <li value="5">In <b>Log configuration</b>, for each variable set if and how it should be recorded.</li>
+                            </ol>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Variables recorded for HACCP purposes are treated according to HACCP regulations.</p>
+                            <ol data-mc-continue="true">
+                                <li value="6">In <b>Description list</b>, add a short and a more detailed description of the variable and select the correct unit of measure. <br />In the <b>Unit of measure</b> section of this page, you can add additional descriptions for units of measure that will be available for association to other variables.</li>
+                                <li value="7">In <b>Main variables,</b> click <b>Go to selection page</b> to select the variables to be displayed:<ul><li value="1">in the <b>Probes, status, input/output</b> section assign main variables to a monitoring page section.</li><li value="2">in the <b>Parameters and command</b> section select the variables that will be displayed in the device main page.</li></ul></li>
+                            </ol>
+                            <ol data-mc-continue="true">
+                                <li value="8">In <b>Main variables,</b> click <b>Go to sort page</b> to modify the order in which the variables will be displayed.</li>
+                                <li value="9">In <b>Notes</b>, add any useful information on the current device or line setup.</li>
+                            </ol>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Notes can only be edited or deleted by their owner.</p>
+                        </div>
+                    </div>
+                </li>
+                <li value="4">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Setting2"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Setting up logical devices</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Logic device</p>
+                            <p>Create logical devices to group different logical and physical variables and monitor complex situations that require logical-mathematic calculations.</p>
+                            <ol>
+                                <li value="1">In <b>Logic variables</b>, add a logical variable and enter a <b>Description</b> for it.</li>
+                                <li value="2">Select one or more existing variables and set all the parameters (type, unit of measure, operation and operands) to create the logical relation.</li>
+                            </ol>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Calculations may be made between two or more physical variables from different devices or between a variable and a constant.</p>
+                            <ol data-mc-continue="true">
+                                <li value="3">Click <b>Save</b>: the newly created logical variable is added to the list.</li>
+                                <li value="4">In <b>Logic devices</b>, add a device and enter a <b>Description</b> for it.</li>
+                                <li value="5">When importing physical variables, select a device and choose which variables and of which type: the selected variables are moved from the <b>List of variables</b> to the <b>Associated variables</b> list.</li>
+                                <li value="6">When importing  logical variables, choose which variables and of which type: the selected variables are moved from the <b>List of variables</b> list to the <b>Associated variables</b> list.</li>
+                                <li value="7">Click <b>Save</b>: the newly created logical device is added to the list.</li>
+                                <li value="8">Click <img src="../Resources/Images/Manual/Icons/settings_on_black_16x16.png" class="iconInText" style="width: 16;height: 16;" /> to open the configuration pages for the newly created logical device and modify some of its settings.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </li>
+                <li value="5">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Setting3"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Setting up logical groups</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Logic groups</p>
+                            <p>Create logical groups of devices to deal with a set of devices at once.</p>
+                            <ol>
+                                <li value="1">Add a new group and enter a <b>Description</b> for it.</li>
+                                <li value="2">In the <b>Devices</b> section of the page, associate to the group all the required devices.</li>
+                            </ol>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Since a device can only belong to one logical group, create logical devices to include the variables of the same physical device in several groups.</p>
+                            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>When a logical group is deleted all group variables are deleted from the database and all the devices that were part of the group are made available to be associated to other groups.</p>
+                        </div>
+                    </div>
+                </li>
+                <li value="6">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Creating2"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Creating group variables</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Logic groups</p>
+                            <p>Create group variables to set similar variable values on devices in the same group with a single command, for example temperature set point.</p>
+                            <ol>
+                                <li value="1">Select the logical group you want to create a variable for and click <b>Modify</b>.</li>
+                                <li value="2">In <b>Group variables</b>, add a variable and enter a <b>Description</b> for it.</li>
+                                <li value="3">In the <b>Variables</b> section of the page, set the type of variable and the unit of measure for the group variable.</li>
+                                <li value="4">For each device associated to the group associate the desired variables.</li>
+                            </ol>
+                            <p class="Caution" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: Red;&quot; class=&quot;mcFormatColor&quot;&gt;Caution &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: Red;" class="mcFormatColor">Caution </span></b></span></span> <span class="ProductProduct_name">boss</span> does not check for unit of measure consistency, make sure that the same unit is used by the devices and the group variable.</p>
+                            <ol class="Procedura_DropDown" data-mc-continue="true">
+                                <li value="5">In <b>Notes</b>, add any useful information on the current logic group or variable setup.</li>
+                                <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Notes can only be edited or deleted by their owner.</p>
+                            </ol>
+                        </div>
+                    </div>
+                </li>
+                <li value="7">
+                    <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Creating3"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Creating virtual devices</a></span>
+                        <div class="MCDropDownBody dropDownBody">
+                            <p class="Path">Configuration &gt; Virtual Devices</p>
+                            <p>Create a virtual device to associate more internal variables to obtain specific behaviors.</p>
+                            <ol>
+                                <li value="1">Click <b>Add</b> and assign a name to the virtual device.</li>
+                                <li value="2">Assign an address so that the virtual device can be also used in maps.</li>
+                                <li value="3">Select the type of variable to be added to the device.</li>
+                                <li value="4">Enter all information for the specific variable you are adding. </li>
+                                <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>The name you enter as <b>Variable description</b> will be displayed in the <span class="ProductProduct_name">boss</span> pages.</p>
+                                <li value="5">Click <img src="../Resources/Images/PVPro/actions/addsmall_on_black_16x16.png" class="iconInText" style="width: 16;height: 16;" /> to add another variable.</li>
+                                <li value="6">Click <b>Save</b>: the newly created virtual device is displayed in the <b>Virtual Devices</b> page and can be managed as any other physical device.</li>
+                                <li value="7">Click <img src="../Resources/Images/Manual/Icons/settings_on_black_16x16.png" class="iconInText" style="width: 16;height: 16;" /> to open the configuration pages for the newly created virtual device and modify some of its settings.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </li>
+            </ol>
+            <div class="MCRelationshipsProxy_0">
+                <p class="conceptHeading_concept_0">Concepts</p>
+                <p class="conceptItem_concept_0"><a href="site_setup_c.htm">boss setup: basic concepts</a>
+                </p>
+                <p class="taskHeading_task_0">Procedures</p>
+                <p class="taskItem_task_0"><a href="site_manage_t.htm">Managing a site</a>
+                </p>
+                <p class="taskItem_task_0"><a href="site_setupWizard_mt.htm">Using the Setup Wizard</a>
+                </p>
+                <p class="referenceHeading_reference_0">References</p>
+                <p class="referenceItem_reference_0"><a href="site_setup_r.htm">Site setup: main data</a>
+                </p>
+            </div>
+        </div>
+        <p class="MasterpageFooter"><span class="ProductProduct_name">boss</span> |&#160;<span class="ManualManual_name_Manual" data-mc-conditions="Default.Pubbl_Manuale">User's Guide</span> | <span class="ManualManual_code">Boss_EN_09042018</span>&#160; <span class="ManualManual_version" data-mc-conditions="Default.Boss_1_2">v. 1.2</span>&#160;&#160;<span class="ManualManual_date">APR 2018</span>&#160;|&#160;<span class="CompanyCopyright_short">© 2017 - 2018</span>&#160;<span class="CompanyCompanyName">CAREL INDUSTRIES S.p.A.</span></p>
+    </body>
+</html>

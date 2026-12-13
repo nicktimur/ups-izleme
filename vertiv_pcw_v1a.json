@@ -1,0 +1,1142 @@
+{
+ "source": "Vertiv Liebert PDX and Liebert PCW V1A Application Monitoring Installer/User Guide (iCOM 3), Modbus TCP/IP bolumu 5.1-5.3",
+ "note": "Adresler dokumandaki numaralardir (1'den baslar). Protokol adresi = numara + offset (varsayilan -1, canlida dogrulanir).",
+ "input_status": {
+  "1": {
+   "name": "Retain Memory Error",
+   "type": "Alarm"
+  },
+  "2": {
+   "name": "Too Much Retain Writing",
+   "type": "Alarm"
+  },
+  "3": {
+   "name": "Heater High Temperature Lockout",
+   "type": "Warning"
+  },
+  "4": {
+   "name": "High Return Temperature",
+   "type": "Warning"
+  },
+  "5": {
+   "name": "High Supply Temperature",
+   "type": "Warning"
+  },
+  "6": {
+   "name": "High Remote Temperature",
+   "type": "Warning"
+  },
+  "7": {
+   "name": "Low Return Temperature",
+   "type": "Warning"
+  },
+  "8": {
+   "name": "Low Supply Temperature",
+   "type": "Warning"
+  },
+  "9": {
+   "name": "Low Remote Temperature",
+   "type": "Warning"
+  },
+  "10": {
+   "name": "One (or more) Evaporator Fan in Alarm",
+   "type": "Alarm"
+  },
+  "11": {
+   "name": "One (or more) Evaporator Fan Offline",
+   "type": "Alarm"
+  },
+  "12": {
+   "name": "All Evaporator Fans Offline",
+   "type": "Alarm"
+  },
+  "13": {
+   "name": "Loss of Air Flow",
+   "type": "Alarm"
+  },
+  "15": {
+   "name": "BMS Offline",
+   "type": "Warning"
+  },
+  "16": {
+   "name": "Low Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "17": {
+   "name": "Low Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "18": {
+   "name": "High Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "19": {
+   "name": "High Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "20": {
+   "name": "Soft High Pressure Circuit 1",
+   "type": "Warning"
+  },
+  "21": {
+   "name": "Soft High Pressure Circuit 2",
+   "type": "Warning"
+  },
+  "22": {
+   "name": "Thermal Protection Compressor 1 Circuit 1",
+   "type": "Alarm"
+  },
+  "23": {
+   "name": "Thermal Protection Compressor 2 Circuit 1",
+   "type": "Alarm"
+  },
+  "24": {
+   "name": "Thermal Protection Compressor 1 Circuit 2",
+   "type": "Alarm"
+  },
+  "25": {
+   "name": "Thermal Protection Compressor 2 Circuit 2",
+   "type": "Alarm"
+  },
+  "26": {
+   "name": "Low Suction SuperHeat Circuit 1",
+   "type": "Alarm"
+  },
+  "27": {
+   "name": "Low Suction SuperHeat Circuit 2",
+   "type": "Alarm"
+  },
+  "28": {
+   "name": "High Suction SuperHeat Circuit 1",
+   "type": "Alarm"
+  },
+  "29": {
+   "name": "High Suction SuperHeat Circuit 2",
+   "type": "Alarm"
+  },
+  "30": {
+   "name": "Return Sensor Failure (Cumulative)",
+   "type": "Alarm"
+  },
+  "31": {
+   "name": "Supply Sensor Failure (Cumulative)",
+   "type": "Alarm"
+  },
+  "32": {
+   "name": "Remote Sensor Failure (Cumulative)",
+   "type": "Alarm"
+  },
+  "33": {
+   "name": "Outdoor Sensor Failure",
+   "type": "Alarm"
+  },
+  "34": {
+   "name": "Suction Pressure Sensor Circuit 1 Failure",
+   "type": "Alarm"
+  },
+  "35": {
+   "name": "Suction Pressure Sensor Circuit 2 Failure",
+   "type": "Alarm"
+  },
+  "36": {
+   "name": "Discharge Pressure Sensor Circuit 1 Failure",
+   "type": "Alarm"
+  },
+  "37": {
+   "name": "Discharge Pressure Sensor Circuit 2 Failure",
+   "type": "Alarm"
+  },
+  "38": {
+   "name": "Suction Temperature Sensor Circuit 1 Failure",
+   "type": "Alarm"
+  },
+  "39": {
+   "name": "Suction Temperature Sensor Circuit 2 Failure",
+   "type": "Alarm"
+  },
+  "40": {
+   "name": "Discharge Temperature Sensor Circuit 1 Failure",
+   "type": "Alarm"
+  },
+  "41": {
+   "name": "Discharge Temperature Sensor Circuit 2 Failure",
+   "type": "Alarm"
+  },
+  "42": {
+   "name": "Configurable Alarm",
+   "type": "Alarm"
+  },
+  "43": {
+   "name": "C-Input 1",
+   "type": "Alarm"
+  },
+  "44": {
+   "name": "C-Input 2",
+   "type": "Alarm"
+  },
+  "45": {
+   "name": "C-Input 3",
+   "type": "Alarm"
+  },
+  "46": {
+   "name": "C-Input 4",
+   "type": "Alarm"
+  },
+  "47": {
+   "name": "Compressor Lockout (with PumpDown)",
+   "type": "Message"
+  },
+  "48": {
+   "name": "Compressor Lockout",
+   "type": "Message"
+  },
+  "49": {
+   "name": "Condenser 1 Failure",
+   "type": "Warning"
+  },
+  "50": {
+   "name": "Condenser 2 Failure",
+   "type": "Warning"
+  },
+  "51": {
+   "name": "Condensing Pump Alarm",
+   "type": "Warning"
+  },
+  "52": {
+   "name": "Condensing Pump Alarm",
+   "type": "Warning"
+  },
+  "53": {
+   "name": "Condensing Pump Alarm",
+   "type": "Alarm"
+  },
+  "54": {
+   "name": "Fire Alarm",
+   "type": "Alarm"
+  },
+  "55": {
+   "name": "Loss of Flow",
+   "type": "Warning"
+  },
+  "56": {
+   "name": "Loss of Flow",
+   "type": "Warning"
+  },
+  "57": {
+   "name": "Loss of Flow",
+   "type": "Alarm"
+  },
+  "58": {
+   "name": "Heater Alarm",
+   "type": "Alarm"
+  },
+  "59": {
+   "name": "High CW1 Temperature",
+   "type": "Warning"
+  },
+  "60": {
+   "name": "High CW2 Temperature",
+   "type": "Warning"
+  },
+  "61": {
+   "name": "Humidifier Problem",
+   "type": "Warning"
+  },
+  "62": {
+   "name": "Configurable Warning",
+   "type": "Warning"
+  },
+  "63": {
+   "name": "Water Alarm",
+   "type": "Alarm"
+  },
+  "64": {
+   "name": "No Power",
+   "type": "Warning"
+  },
+  "65": {
+   "name": "Smoke Alarm",
+   "type": "Alarm"
+  },
+  "66": {
+   "name": "Clogged Filter",
+   "type": "Warning"
+  },
+  "67": {
+   "name": "Stop Due to High Temp",
+   "type": "Alarm"
+  },
+  "68": {
+   "name": "Out Of Working Range",
+   "type": "Warning"
+  },
+  "69": {
+   "name": "High Remote Humidity",
+   "type": "Warning"
+  },
+  "70": {
+   "name": "Low Return Humidity",
+   "type": "Warning"
+  },
+  "71": {
+   "name": "Low Remote Humidity",
+   "type": "Warning"
+  },
+  "72": {
+   "name": "High Return Humidity",
+   "type": "Warning"
+  },
+  "73": {
+   "name": "Soft Low Pressure Circuit 1 (MTM Only)",
+   "type": "Warning"
+  },
+  "75": {
+   "name": "Force FC",
+   "type": "Message"
+  },
+  "76": {
+   "name": "Humidity Return Sensor Failure (MTM Only)",
+   "type": "Alarm"
+  },
+  "81": {
+   "name": "UC Missing",
+   "type": "Alarm"
+  },
+  "82": {
+   "name": "Conditioner/Fans Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "83": {
+   "name": "CW1 Valve Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "84": {
+   "name": "CW2 Valve Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "85": {
+   "name": "Comp1 Circ1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "86": {
+   "name": "Comp2 Circ1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "87": {
+   "name": "Comp1 Circ2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "88": {
+   "name": "Comp2 Circ2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "89": {
+   "name": "FC Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "90": {
+   "name": "AirEco Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "91": {
+   "name": "PRE1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "92": {
+   "name": "PRE2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "93": {
+   "name": "El. Heater1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "94": {
+   "name": "El. Heater2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "95": {
+   "name": "Hot Water/Gas Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "96": {
+   "name": "Condenser Fans1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "97": {
+   "name": "Condenser Fans2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "98": {
+   "name": "Humidifier Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "99": {
+   "name": "Dehumidification Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "100": {
+   "name": "VSD Circuit 1 Out of Envelope",
+   "type": "Alarm"
+  },
+  "101": {
+   "name": "VSD Circuit 1 Generic Event",
+   "type": "Alarm"
+  },
+  "102": {
+   "name": "VSD Circuit 1 Offline",
+   "type": "Alarm"
+  },
+  "103": {
+   "name": "VSD Circuit 1 Generic Event",
+   "type": "Warning"
+  },
+  "104": {
+   "name": "VSD Circuit 2 Out of Envelope",
+   "type": "Alarm"
+  },
+  "105": {
+   "name": "VSD Circuit 2 Generic Event",
+   "type": "Alarm"
+  },
+  "106": {
+   "name": "VSD Circuit 2 Offline",
+   "type": "Alarm"
+  },
+  "107": {
+   "name": "VSD Circuit 2 Generic Event",
+   "type": "Warning"
+  },
+  "108": {
+   "name": "Network Failure",
+   "type": "Warning"
+  },
+  "109": {
+   "name": "No Connection to Unit 1",
+   "type": "Warning"
+  },
+  "111": {
+   "name": "One (or more) Condenser C1 Fan in Alarm",
+   "type": "Warning"
+  },
+  "112": {
+   "name": "One (or more) Condenser C1 Fan Offline",
+   "type": "Warning"
+  },
+  "113": {
+   "name": "All Condenser C1 Fans Offline",
+   "type": "Warning"
+  },
+  "114": {
+   "name": "One (or more) Condenser C2 Fan in Alarm",
+   "type": "Warning"
+  },
+  "115": {
+   "name": "One (or more) Condenser C2 Fan Offline",
+   "type": "Warning"
+  },
+  "116": {
+   "name": "All Condenser C2 Fans Offline",
+   "type": "Warning"
+  },
+  "117": {
+   "name": "Master Unit Not Available",
+   "type": "Warning"
+  },
+  "118": {
+   "name": "HCB Offline",
+   "type": "Warning"
+  },
+  "119": {
+   "name": "HCB Shut Down",
+   "type": "Warning"
+  },
+  "120": {
+   "name": "Energy Meter Offline",
+   "type": "Warning"
+  },
+  "121": {
+   "name": "Low Operating Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "122": {
+   "name": "Low Operating Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "123": {
+   "name": "Maximum Operating Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "124": {
+   "name": "Maximum Operating Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "125": {
+   "name": "Generic EEV Circuit 1",
+   "type": "Alarm"
+  },
+  "126": {
+   "name": "Generic EEV Circuit 2",
+   "type": "Alarm"
+  },
+  "127": {
+   "name": "EEV Driver Offline Circuit 1",
+   "type": "Alarm"
+  },
+  "128": {
+   "name": "EEV Driver Offline Circuit 2",
+   "type": "Alarm"
+  },
+  "129": {
+   "name": "All Condenser C1 Fans in Alarm",
+   "type": "Warning"
+  },
+  "130": {
+   "name": "All Condenser C2 Fans in Alarm",
+   "type": "Warning"
+  },
+  "131": {
+   "name": "High Discharge Temperature Circuit 1",
+   "type": "Alarm"
+  },
+  "132": {
+   "name": "High Discharge Temperature Circuit 2",
+   "type": "Alarm"
+  },
+  "133": {
+   "name": "Wrong Damper Position",
+   "type": "Alarm"
+  },
+  "134": {
+   "name": "Reduced Eco Air Flow",
+   "type": "Warning"
+  },
+  "135": {
+   "name": "VSD Circuit 1 Startup Failure",
+   "type": "Alarm"
+  },
+  "136": {
+   "name": "VSD Circuit 2 Startup Failure",
+   "type": "Alarm"
+  },
+  "137": {
+   "name": "Loss of CW1 Flow",
+   "type": "Warning"
+  },
+  "138": {
+   "name": "Loss of CW2 Flow",
+   "type": "Warning"
+  },
+  "139": {
+   "name": "FC Off by Dehum",
+   "type": "Message"
+  },
+  "140": {
+   "name": "FC Stopped for 1 Hour by Hum",
+   "type": "Message"
+  },
+  "141": {
+   "name": "FC Stopped for 1 Hour by Dehum",
+   "type": "Message"
+  },
+  "142": {
+   "name": "FC Stopped for 1 Hour by DT3",
+   "type": "Message"
+  },
+  "143": {
+   "name": "Dehum Stop by Low Limit 1",
+   "type": "Message"
+  },
+  "144": {
+   "name": "Dehum Stop by Low Limit 2",
+   "type": "Message"
+  },
+  "145": {
+   "name": "FC Lockout",
+   "type": "Message"
+  },
+  "146": {
+   "name": "Second Set Point Active",
+   "type": "Message"
+  },
+  "147": {
+   "name": "Heaters Lockout",
+   "type": "Message"
+  },
+  "148": {
+   "name": "Humidifier and Heaters Lockout",
+   "type": "Message"
+  },
+  "149": {
+   "name": "Humidifier Lockout",
+   "type": "Message"
+  },
+  "150": {
+   "name": "Standby On",
+   "type": "Message"
+  },
+  "151": {
+   "name": "Cool and Fan 100%",
+   "type": "Message"
+  },
+  "152": {
+   "name": "Ultracap Active",
+   "type": "Message"
+  },
+  "153": {
+   "name": "Power On",
+   "type": "Message"
+  },
+  "154": {
+   "name": "Power Off",
+   "type": "Message"
+  },
+  "155": {
+   "name": "Unit On",
+   "type": "Message"
+  },
+  "157": {
+   "name": "Expansion Board 1 Offline",
+   "type": "Alarm"
+  },
+  "158": {
+   "name": "Expansion Board 2 Offline",
+   "type": "Alarm"
+  },
+  "159": {
+   "name": "Heater High Temperature Probe Fail",
+   "type": "Alarm"
+  },
+  "160": {
+   "name": "Optional Probe 1 Fail",
+   "type": "Warning"
+  },
+  "161": {
+   "name": "Air Economizer Probe Fail",
+   "type": "Alarm"
+  },
+  "162": {
+   "name": "Glycol Temperature Probe Fail",
+   "type": "Alarm"
+  },
+  "163": {
+   "name": "Optional Probe 2 Fail",
+   "type": "Warning"
+  },
+  "164": {
+   "name": "Optional Probe 3 Fail",
+   "type": "Warning"
+  },
+  "165": {
+   "name": "CW1 Inlet Probe Fail",
+   "type": "Warning"
+  },
+  "166": {
+   "name": "CW1 Outlet Probe Fail",
+   "type": "Warning"
+  },
+  "167": {
+   "name": "CW2 Inlet Probe Fail",
+   "type": "Warning"
+  },
+  "168": {
+   "name": "CW2 Outlet Probe Fail",
+   "type": "Warning"
+  },
+  "169": {
+   "name": "Local Static Pressure Sensor Fail",
+   "type": "Warning"
+  },
+  "170": {
+   "name": "System Static Pressure Sensor Fail",
+   "type": "Warning"
+  },
+  "171": {
+   "name": "CW1 Water Flow Sensor Fail",
+   "type": "Warning"
+  },
+  "172": {
+   "name": "CW2 Water Flow Sensor Fail",
+   "type": "Warning"
+  },
+  "173": {
+   "name": "Return System Sensor Failure",
+   "type": "Warning"
+  },
+  "174": {
+   "name": "Remote System Sensor Failure",
+   "type": "Warning"
+  },
+  "175": {
+   "name": "HCB Disable",
+   "type": "Warning"
+  },
+  "176": {
+   "name": "Mb CW Valve 1 Offline",
+   "type": "Alarm"
+  },
+  "177": {
+   "name": "Mb CW Valve 2 Offline",
+   "type": "Alarm"
+  },
+  "178": {
+   "name": "Mb CW Valve 3 Offline",
+   "type": "Alarm"
+  },
+  "179": {
+   "name": "Mb CW Valve 4 Offline",
+   "type": "Alarm"
+  },
+  "180": {
+   "name": "Supply Water High Conductivity",
+   "type": "Warning"
+  },
+  "181": {
+   "name": "Air Eco Emergency Override",
+   "type": "Message"
+  },
+  "182": {
+   "name": "Remote 1 Sensor Failure",
+   "type": "Warning"
+  },
+  "183": {
+   "name": "Remote 2 Sensor Failure",
+   "type": "Warning"
+  },
+  "184": {
+   "name": "Remote 3 Sensor Failure",
+   "type": "Warning"
+  },
+  "185": {
+   "name": "Remote 4 Sensor Failure",
+   "type": "Warning"
+  },
+  "186": {
+   "name": "Remote 5 Sensor Failure",
+   "type": "Warning"
+  },
+  "187": {
+   "name": "Remote 6 Sensor Failure",
+   "type": "Warning"
+  },
+  "188": {
+   "name": "Remote 7 Sensor Failure",
+   "type": "Warning"
+  },
+  "189": {
+   "name": "Remote 8 Sensor Failure",
+   "type": "Warning"
+  },
+  "190": {
+   "name": "Remote 9 Sensor Failure",
+   "type": "Warning"
+  },
+  "191": {
+   "name": "Remote 10 Sensor Failure",
+   "type": "Warning"
+  },
+  "192": {
+   "name": "Condenser Refrigerant Sensor T1 Failure",
+   "type": "Alarm"
+  },
+  "193": {
+   "name": "Pump1 Outlet Temp Sensor Failure",
+   "type": "Alarm"
+  },
+  "194": {
+   "name": "Pump1 Inlet Press Sensor Failure",
+   "type": "Alarm"
+  },
+  "195": {
+   "name": "Pump1 Outlet Press Sensor Failure",
+   "type": "Alarm"
+  },
+  "196": {
+   "name": "Condenser Refrigerant Sensor T2 Failure",
+   "type": "Alarm"
+  },
+  "197": {
+   "name": "Pump2 Outlet Temp Sensor Failure",
+   "type": "Alarm"
+  },
+  "198": {
+   "name": "Pump2 Inlet Press Sensor Failure",
+   "type": "Alarm"
+  },
+  "199": {
+   "name": "Pump2 Outlet Press Sensor Failure",
+   "type": "Alarm"
+  },
+  "200": {
+   "name": "Pump1 Failure",
+   "type": "Alarm"
+  },
+  "201": {
+   "name": "Pump2 Failure",
+   "type": "Alarm"
+  },
+  "202": {
+   "name": "Condenser 1 Outdoor Temp Sensor Failure",
+   "type": "Alarm"
+  },
+  "203": {
+   "name": "Condenser 2 Outdoor Temp Sensor Failure",
+   "type": "Alarm"
+  },
+  "204": {
+   "name": "Expansion Board 3 Offline",
+   "type": "Alarm"
+  },
+  "205": {
+   "name": "Expansion Board 4 Offline",
+   "type": "Alarm"
+  },
+  "206": {
+   "name": "Unit Off by Display",
+   "type": "Message"
+  },
+  "207": {
+   "name": "Unit Off by Remote Input",
+   "type": "Message"
+  },
+  "208": {
+   "name": "Unit Off by 3 Pos Switch",
+   "type": "Message"
+  },
+  "209": {
+   "name": "Unit Off by Monitoring",
+   "type": "Message"
+  },
+  "210": {
+   "name": "Unit Off by Timer",
+   "type": "Message"
+  },
+  "211": {
+   "name": "Unit Off by Alarm",
+   "type": "Message"
+  },
+  "212": {
+   "name": "Unit Standby Mode",
+   "type": "Message"
+  },
+  "213": {
+   "name": "Unit Manual Mode",
+   "type": "Message"
+  },
+  "214": {
+   "name": "Very Low Outdoor Temperature",
+   "type": "Warning"
+  },
+  "215": {
+   "name": "Very Low Outdoor Temperature",
+   "type": "Alarm"
+  },
+  "216": {
+   "name": "Low SuperHeat Pump 1",
+   "type": "Alarm"
+  },
+  "217": {
+   "name": "High SuperHeat Pump 1",
+   "type": "Alarm"
+  },
+  "218": {
+   "name": "Low SubCool Pump 1",
+   "type": "Alarm"
+  },
+  "219": {
+   "name": "Low Diff Press Pump 1",
+   "type": "Alarm"
+  },
+  "220": {
+   "name": "High Diff Press Pump 1",
+   "type": "Alarm"
+  },
+  "221": {
+   "name": "Low SuperHeat Pump 2",
+   "type": "Alarm"
+  },
+  "222": {
+   "name": "High SuperHeat Pump 2",
+   "type": "Alarm"
+  },
+  "223": {
+   "name": "Low SubCool Pump 2",
+   "type": "Alarm"
+  },
+  "224": {
+   "name": "Low Diff Press Pump 2",
+   "type": "Alarm"
+  },
+  "225": {
+   "name": "High Diff Press Pump 2",
+   "type": "Alarm"
+  },
+  "226": {
+   "name": "Pump 1 Alarm",
+   "type": "Alarm"
+  },
+  "227": {
+   "name": "Pump 2 Alarm",
+   "type": "Alarm"
+  },
+  "228": {
+   "name": "Startup Failure Pump 1",
+   "type": "Alarm"
+  },
+  "229": {
+   "name": "Startup Failure Pump 2",
+   "type": "Alarm"
+  },
+  "230": {
+   "name": "Startup Lock Pump 1",
+   "type": "Warning"
+  },
+  "231": {
+   "name": "Startup Lock Pump 2",
+   "type": "Warning"
+  },
+  "232": {
+   "name": "Low Start Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "233": {
+   "name": "Low Start Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "234": {
+   "name": "Stop On Low Pressure Circuit 1",
+   "type": "Alarm"
+  },
+  "235": {
+   "name": "Stop On Low Pressure Circuit 2",
+   "type": "Alarm"
+  },
+  "236": {
+   "name": "Freeze Protection Circuit 1",
+   "type": "Message"
+  },
+  "237": {
+   "name": "Freeze Protection Circuit 2",
+   "type": "Message"
+  },
+  "238": {
+   "name": "Low Start Pressure Circuit 1",
+   "type": "Message"
+  },
+  "239": {
+   "name": "Low Start Pressure Circuit 2",
+   "type": "Message"
+  },
+  "240": {
+   "name": "Capacity Derating Circuit 1",
+   "type": "Message"
+  },
+  "241": {
+   "name": "Capacity Derating Circuit 2",
+   "type": "Message"
+  },
+  "242": {
+   "name": "Static Pressure Out Of Range",
+   "type": "Warning"
+  },
+  "243": {
+   "name": "EEV Circuit 1 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "244": {
+   "name": "EEV Circuit 2 Working Hours Exceeded",
+   "type": "Warning"
+  },
+  "245": {
+   "name": "EconoPhase Prop Lockout",
+   "type": "Warning"
+  },
+  "246": {
+   "name": "Surge Arrester Failure",
+   "type": "Alarm"
+  }
+ },
+ "coils": {
+  "1011": "Airflow Status",
+  "1022": "Clogged Filter",
+  "1029": "Generic Alarm Active",
+  "1030": "Generic Warning Active",
+  "1031": "Generic Event Active"
+ },
+ "registers": [
+  [
+   53,
+   "Dönüş sıcaklığı",
+   "Hava",
+   10,
+   "°C",
+   true
+  ],
+  [
+   58,
+   "Dönüş nemi",
+   "Hava",
+   10,
+   "%",
+   true
+  ],
+  [
+   62,
+   "Besleme sıcaklığı",
+   "Hava",
+   10,
+   "°C",
+   true
+  ],
+  [
+   4,
+   "Aktif sıcaklık setpoint",
+   "Setpoint",
+   10,
+   "°C",
+   true
+  ],
+  [
+   18,
+   "Aktif nem setpoint",
+   "Setpoint",
+   10,
+   "%",
+   false
+  ],
+  [
+   76,
+   "Uzak sıcaklık",
+   "Hava",
+   10,
+   "°C",
+   false
+  ],
+  [
+   87,
+   "Uzak nem",
+   "Hava",
+   10,
+   "%",
+   false
+  ],
+  [
+   96,
+   "Giriş suyu sıcaklığı",
+   "Su",
+   10,
+   "°C",
+   true
+  ],
+  [
+   97,
+   "Çıkış suyu sıcaklığı",
+   "Su",
+   10,
+   "°C",
+   true
+  ],
+  [
+   100,
+   "Su debisi",
+   "Su",
+   100,
+   "l/s",
+   false
+  ],
+  [
+   102,
+   "Soğutma gücü",
+   "Su",
+   10,
+   "kW",
+   false
+  ],
+  [
+   275,
+   "Soğutma talebi",
+   "Talep",
+   1,
+   "%",
+   false
+  ],
+  [
+   278,
+   "Fan talebi",
+   "Talep",
+   1,
+   "%",
+   true
+  ],
+  [
+   419,
+   "CW1 vana açıklığı",
+   "Talep",
+   1,
+   "%",
+   true
+  ],
+  [
+   261,
+   "CW2 vana açıklığı",
+   "Talep",
+   1,
+   "%",
+   false
+  ],
+  [
+   280,
+   "Ünite durumu",
+   "Durum",
+   1,
+   "",
+   true
+  ]
+ ],
+ "fans": [
+  247,
+  248,
+  249,
+  250,
+  251,
+  252,
+  420,
+  421
+ ],
+ "unit_status": {
+  "0": "Ekrandan kapalı",
+  "1": "Uzaktan kapalı",
+  "2": "3 konum anahtarı kapalı",
+  "3": "İzlemeden kapalı",
+  "4": "Zamanlayıcıyla kapalı",
+  "5": "Alarm nedeniyle kapalı",
+  "6": "Kapanma gecikmesi",
+  "7": "Bekleme (stand-by)",
+  "8": "TR bekleme",
+  "9": "Alarm bekleme",
+  "10": "Fanback",
+  "11": "Çalışıyor",
+  "12": "Çalışıyor (uyarı var)",
+  "13": "Çalışıyor (alarm var)",
+  "14": "Damper açık",
+  "15": "Enerji kesintisi",
+  "16": "Manuel",
+  "17": "Yeniden başlama gecikmesi"
+ },
+ "unit_status_alarm": [
+  "5",
+  "9",
+  "13",
+  "15"
+ ],
+ "fan_status": {
+  "1": "Çalışıyor",
+  "2": "Hazır, çalışmıyor",
+  "3": "Yok",
+  "4": "İletişim hatası",
+  "5": "Arıza"
+ },
+ "fan_status_alarm": [
+  "4",
+  "5"
+ ]
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false" data-mc-toc-path="Boss 1.2|[%=System.LinkedTitle%]">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Guardian: basic concepts</title>
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" />
+        <link href="../Resources/Stylesheets/Styles.css" rel="stylesheet" />
+        <script src="../../Resources/Scripts/custom.modernizr.js">
+        </script>
+        <script src="../../Resources/Scripts/jquery.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js">
+        </script>
+    </head>
+    <body>
+        <div class="wrapper">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="3" data-mc-toc="True"><span class="MCBreadcrumbsPrefix">You are here: </span>
+                </div>
+            </div>
+            <h4>Guardian: basic concepts</h4>
+            <h5>The purpose of Guardian</h5>
+            <p>Guardian is fully independent of <span class="ProductProduct_name">boss</span> and is used to increase overall system reliability. Always on, it checks system architecture component operations, indicating faults through notifications.</p>
+            <h5>Monitored system components</h5>
+            <p>Guardian constantly checks the following essential <span class="ProductProduct_name">boss</span>  technical aspects:</p>
+            <ul>
+                <li value="1"><b>Error events</b>: errors may occur due to <span class="ProductProduct_name">boss</span> actions (not to be confused with field alarms). These errors, found by Guardian, trigger emergency actions.</li>
+                <li value="2"><b>Supervisor on</b>: checks that <span class="ProductProduct_name">boss</span> responds, simulating a user consultation request.</li>
+                <li value="3"><b>Database on</b>: checks that the database is running to make sure all data is saved, including log variables  .</li>
+                <li value="4"><b>CPU use</b>: checks that CPU use does not exceed a set limit to prevent the system from slowing down.</li>
+                <li value="5"><b>RAM use</b>: checks that RAM memory use does not exceed a set limit for a certain band of time to prevent the system from slowing down.</li>
+                <li value="6"><b>Disk use</b>: checks that hard disk space use does not exceed a set limit to make sure data is saved.</li>
+            </ul>
+            <p>When enabled by the user, Guardian checks two important <span class="ProductProduct_name">boss</span> functions:</p>
+            <ul>
+                <li value="1"><b>Active alarms</b>: indicates alarms that persist over a certain period of time or those alarms that have not yet be acknowledged by the user or not yet automatically canceled. The maximum time period must be set on the alarm priority level.  </li>
+                <li value="2"><b>Probe variation</b>: checks for natural variable variations in the field. It indicates variables whose values remain the same over a certain period of time. The list of variables to be checked can be customized.</li>
+            </ul>
+            <h5>Control modes</h5>
+            <p>Guardian is always on and constantly checks system status:</p>
+            <ul>
+                <li value="1">if the first probe control is negative, Guardian repeats it several times after a certain period of time. If the following attempts all fail, then a notification is sent</li>
+                <li value="2">for certain critical conditions, Guardian repeats a second test cycle. If this is still negative, a second notification is sent.</li>
+            </ul>
+            <h5>Control effects</h5>
+            <p>Operating faults detected by Guardian are signaled through  events, notifications and computer reboot. These actions can be combined together.  For example, if <span class="ProductProduct_name">boss</span> does not run an action, Guardian creates a new event, sends a text message and reboots the computer.</p>
+            <p class="Caution" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: Red;&quot; class=&quot;mcFormatColor&quot;&gt;Caution &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: Red;" class="mcFormatColor">Caution </span></b></span></span>To guarantee maximum reliability, notifications must be sent on privileged redundant channels.</p>
+            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Guardian can also be set for partial operations. Simply disable notifications and the optional controls in the <span style="font-weight: bold;">Guardian  System </span>pages. Guardian will continue its control activity generating events or rebooting the computer in the event of system instability.</p>
+            <h5>Guardian notification</h5>
+            <p>These warnings are independently sent by Guardian, on both channels used for alarm notifications and on dedicated channels, emails.</p>
+            <p>Channels dedicated to Guardian notifications can guarantee notification reception even in the event of standard channel malfunctions. Guardian and faults to be controlled must be enabled and notification recipients must be defined (see <a href="guardian_setup_t.htm" class="MCXref xref">"Setting up Guardian"</a>).</p>
+            <h5>Guardian alarms</h5>
+            <p>Guardian can send active alarms or critical messages. A message area with important information appears for some critical messages.</p>
+            <div class="MCRelationshipsProxy_0">
+                <p class="taskHeading_task_0">Procedures</p>
+                <p class="taskItem_task_0"><a href="guardian_setup_t.htm">Setting up Guardian</a>
+                </p>
+                <p class="taskItem_task_0"><a href="guardian_alarms_manage_t.htm">Managing Guardian notifications</a>
+                </p>
+            </div>
+        </div>
+        <p class="MasterpageFooter"><span class="ProductProduct_name">boss</span> |&#160;<span class="ManualManual_name_Manual" data-mc-conditions="Default.Pubbl_Manuale">User's Guide</span> | <span class="ManualManual_code">Boss_EN_09042018</span>&#160; <span class="ManualManual_version" data-mc-conditions="Default.Boss_1_2">v. 1.2</span>&#160;&#160;<span class="ManualManual_date">APR 2018</span>&#160;|&#160;<span class="CompanyCopyright_short">© 2017 - 2018</span>&#160;<span class="CompanyCompanyName">CAREL INDUSTRIES S.p.A.</span></p>
+    </body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false" data-mc-toc-path="Boss 1.2|[%=System.LinkedTitle%]">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Configuring alarms</title>
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" />
+        <link href="../Resources/Stylesheets/Styles.css" rel="stylesheet" />
+        <script src="../../Resources/Scripts/custom.modernizr.js">
+        </script>
+        <script src="../../Resources/Scripts/jquery.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js">
+        </script>
+    </head>
+    <body>
+        <div class="wrapper">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="3" data-mc-toc="True"><span class="MCBreadcrumbsPrefix">You are here: </span>
+                </div>
+            </div>
+            <h4>Configuring alarms</h4>
+            <h5>Introduction</h5>
+            <p>Alarms are triggered by alarm variables relating  to single devices, to groups of devices or to the entire plant. They indicate possible problem situations that may require intervention. Alarm variables are checked by the system at set intervals and unattended alarms are notified.</p>
+            <p>Settings made at device level can be propagated from one device to another of the same type (see <a href="site_manage_t.htm" class="MCXref xref">"Managing a site"</a>).</p>
+            <p>Devices are normally already setup to manage alarm monitoring, however default configurations can be modified to satisfy different monitoring needs.</p>
+            <h5>How to configure alarms</h5>
+            <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" /></a><a name="Setting_1"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_">Setting up alarm variables</a></span>
+                <div class="MCDropDownBody dropDownBody">
+                    <p class="Path">Configuration &gt; Site configuration &gt;Site</p>
+                    <p>For each device set which alarms variables will be checked and how. </p>
+                    <ol class="Procedura_DropDown">
+                        <li value="1">Select the line the device belongs to and click <b>Modify</b>: the <b>Site configuration Edit</b> page is displayed.</li>
+                        <li value="2">Select the device whose alarm variable you want to set and click <img src="../Resources/Images/Manual/Icons/settings_on_black_16x16.png" class="iconInText" style="width: 16;height: 16;" />: the <b>Main</b> page for the device is displayed.</li>
+                        <li value="3">In the <b>Alarm variables</b> page:</li>
+                    </ol>
+                    <ul>
+                        <li value="1">set <b>frequency</b> of alarm-checking for all alarm variables</li>
+                        <li value="2">enable/disable <b>checking</b> for individual alarm variables</li>
+                        <li value="3">set <b>priority</b> for each alarm variable</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" /></a><a name="Setting_2"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_">Setting up alarm management</a></span>
+                <div class="MCDropDownBody dropDownBody">
+                    <p class="Path">Configuration &gt; Site configuration &gt; Alarms safety</p>
+                    <p>You need to define which priority alarms can be acknowledged by the user, and for how long they can stay active before they trigger a notification from Guardian.</p>
+                    <ol class="Procedura_DropDown">
+                        <li value="1">For each alarm priority:<ul><li value="1"> set the time (in minutes) after which a notification from Guardian is triggered,</li><li value="2">define if the related alarms can be acknowledged by the user,</li><li value="3">define if a note must be automatically added to the alarm upon acknowledgment and enter a text for it.</li></ul></li>
+                        <li value="2">Enable the <b>Persistent alarms</b> option to display alarm<span>s cleared from the field in </span>the <b>Active alarms</b> page until acknowledged by the user.</li>
+                    </ol>
+                    <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Only the alarms of priority set to "On"&#160;here can be acknowledged from the <b>Alarm list</b> page. </p>
+                    <p>To restore default settings click <b>Default</b>.</p>
+                </div>
+            </div>
+            <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" /></a><a name="Setting_3"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_">Setting up alarm notification retries</a></span>
+                <div class="MCDropDownBody dropDownBody">
+                    <p class="Path">Configuration &gt; Site configuration &gt; Alarms safety</p>
+                    <p>In <b>Alarm notification resend</b> enable the function and define how often and for how long the system will try to notify alarms of the specified priorities.</p>
+                    <p>Enable the <b>Action</b> option to send an email at each retry.</p>
+                </div>
+            </div>
+            <div class="MCDropDown MCDropDown_Open dropDown"><span class="MCDropDownHead dropDownHead"><a name="Configur"></a><a href="javascript:void(0);" class="MCDropDownHotSpot dropDownHotspot MCDropDownHotSpot_ MCHotSpotImage"><img class="MCDropDown_Image_Icon" src="../../Skins/Default/Stylesheets/Images/transparent.gif" height="11" width="16" alt="Closed" data-mc-alt2="Open" />Configuring temporary disable intervals</a></span>
+                <div class="MCDropDownBody dropDownBody">
+                    <p>
+                        <p class="Path">Configuration &gt; Site configuration &gt; Alarms safety</p>
+                        <ol>
+                            <li value="1">In <b>Temporary disabling</b> set to <b>On</b> all the <b>Timeouts</b> intervals you want to create.</li>
+                            <li value="2">Set the number of minutes for the disabling interval.</li>
+                        </ol>
+                    </p>
+                </div>
+            </div>
+            <div class="MCRelationshipsProxy_0">
+                <p class="conceptHeading_concept_0">Concepts</p>
+                <p class="conceptItem_concept_0"><a href="alarms_events_c.htm">Alarms and events: basic concepts</a>
+                </p>
+                <p class="taskHeading_task_0">Procedures</p>
+                <p class="taskItem_task_0"><a href="alarms_manage_t.htm">Managing alarms</a>
+                </p>
+            </div>
+        </div>
+        <p class="MasterpageFooter"><span class="ProductProduct_name">boss</span> |&#160;<span class="ManualManual_name_Manual" data-mc-conditions="Default.Pubbl_Manuale">User's Guide</span> | <span class="ManualManual_code">Boss_EN_09042018</span>&#160; <span class="ManualManual_version" data-mc-conditions="Default.Boss_1_2">v. 1.2</span>&#160;&#160;<span class="ManualManual_date">APR 2018</span>&#160;|&#160;<span class="CompanyCopyright_short">© 2017 - 2018</span>&#160;<span class="CompanyCompanyName">CAREL INDUSTRIES S.p.A.</span></p>
+    </body>
+</html>

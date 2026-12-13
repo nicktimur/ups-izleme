@@ -1,0 +1,38 @@
+[
+ {
+  "ip": "10.50.12.18",
+  "https": true,
+  "http": true,
+  "modbus": true,
+  "snmp": null,
+  "bacnet": null,
+  "alive": true
+ },
+ {
+  "ip": "10.50.12.19",
+  "https": true,
+  "http": true,
+  "modbus": true,
+  "snmp": null,
+  "bacnet": null,
+  "alive": true
+ },
+ {
+  "ip": "10.50.12.20",
+  "https": true,
+  "http": true,
+  "modbus": true,
+  "snmp": null,
+  "bacnet": null,
+  "alive": true
+ },
+ {
+  "ip": "10.50.12.21",
+  "https": true,
+  "http": true,
+  "modbus": true,
+  "snmp": null,
+  "bacnet": null,
+  "alive": true
+ }
+]

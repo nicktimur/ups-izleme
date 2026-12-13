@@ -1,0 +1,48 @@
+{
+ "name": "Standart UPS-MIB (RFC 1628)",
+ "_aciklama": "RFC 1628 UPS-MIB. Vertiv/Liebert (Unity kartı) ve standart UPS-MIB destekleyen diğer UPS'ler için. Kartın vermediği OID'ler otomatik atlanır. Ölçekleri UPS panelindeki değerlerle karşılaştırın.",
+ "match": ["1.3.6.1.4.1.476", "1.3.6.1.4.1.13400"],
+ "fallback": true,
+ "phases": 3,
+ "kpi": ["batt_charge", "batt_minutes", "out_load_1", "out_load_2", "out_load_3", "out_source"],
+ "metrics": [
+  {"group": "Kimlik", "key": "sys_descr", "label": "Kart", "oid": "1.3.6.1.2.1.1.1.0"},
+  {"group": "Kimlik", "key": "sys_uptime", "label": "Kart çalışma süresi", "oid": "1.3.6.1.2.1.1.3.0", "unit": "ticks"},
+  {"group": "Kimlik", "key": "ups_mfr", "label": "Üretici", "oid": "1.3.6.1.2.1.33.1.1.1.0"},
+  {"group": "Kimlik", "key": "ups_model", "label": "UPS modeli", "oid": "1.3.6.1.2.1.33.1.1.2.0"},
+  {"group": "Kimlik", "key": "ups_sw", "label": "UPS yazılımı", "oid": "1.3.6.1.2.1.33.1.1.3.0"},
+  {"group": "Kimlik", "key": "agent_sw", "label": "Kart yazılımı", "oid": "1.3.6.1.2.1.33.1.1.4.0"},
+  {"group": "Kimlik", "key": "ups_name", "label": "UPS adı", "oid": "1.3.6.1.2.1.33.1.1.5.0"},
+
+  {"group": "Durum", "key": "out_source", "label": "Çıkış kaynağı", "oid": "1.3.6.1.2.1.33.1.4.1.0", "enum": {"1": "diğer", "2": "YOK", "3": "normal", "4": "BYPASS", "5": "AKÜ", "6": "booster", "7": "reducer"}, "alarm_if": [2, 4, 5]},
+  {"group": "Durum", "key": "alarms", "label": "Aktif alarm sayısı", "oid": "1.3.6.1.2.1.33.1.6.1.0", "alarm_above": 0},
+  {"group": "Durum", "key": "in_line_bads", "label": "Giriş kesinti sayısı", "oid": "1.3.6.1.2.1.33.1.3.1.0"},
+
+  {"group": "Akü", "key": "batt_status", "label": "Akü durumu", "oid": "1.3.6.1.2.1.33.1.2.1.0", "enum": {"1": "bilinmiyor", "2": "normal", "3": "DÜŞÜK", "4": "TÜKENDİ"}, "alarm_if": [3, 4]},
+  {"group": "Akü", "key": "batt_charge", "label": "Akü doluluk", "oid": "1.3.6.1.2.1.33.1.2.4.0", "unit": "%", "alarm_below": 40},
+  {"group": "Akü", "key": "batt_minutes", "label": "Kalan süre", "oid": "1.3.6.1.2.1.33.1.2.3.0", "unit": "dk", "alarm_below": 10},
+  {"group": "Akü", "key": "batt_on_secs", "label": "Aküde geçen süre", "oid": "1.3.6.1.2.1.33.1.2.2.0", "unit": "sn", "alarm_above": 0},
+  {"group": "Akü", "key": "batt_voltage", "label": "Akü gerilimi", "oid": "1.3.6.1.2.1.33.1.2.5.0", "scale": 0.1, "unit": "V"},
+  {"group": "Akü", "key": "batt_current", "label": "Akü akımı", "oid": "1.3.6.1.2.1.33.1.2.6.0", "scale": 0.1, "unit": "A"},
+  {"group": "Akü", "key": "batt_temp", "label": "Akü sıcaklığı", "oid": "1.3.6.1.2.1.33.1.2.7.0", "unit": "°C", "alarm_above": 35},
+
+  {"group": "Giriş", "key": "in_volt_{p}", "label": "Giriş gerilimi L{p}", "oid": "1.3.6.1.2.1.33.1.3.3.1.3.{p}", "unit": "V"},
+  {"group": "Giriş", "key": "in_freq_{p}", "label": "Giriş frekansı L{p}", "oid": "1.3.6.1.2.1.33.1.3.3.1.2.{p}", "scale": 0.1, "unit": "Hz"},
+  {"group": "Giriş", "key": "in_curr_{p}", "label": "Giriş akımı L{p}", "oid": "1.3.6.1.2.1.33.1.3.3.1.4.{p}", "scale": 0.1, "unit": "A"},
+  {"group": "Giriş", "key": "in_power_{p}", "label": "Giriş gücü L{p}", "oid": "1.3.6.1.2.1.33.1.3.3.1.5.{p}", "unit": "W"},
+
+  {"group": "Çıkış", "key": "out_load_{p}", "label": "Yük L{p}", "oid": "1.3.6.1.2.1.33.1.4.4.1.5.{p}", "unit": "%", "alarm_above": 90},
+  {"group": "Çıkış", "key": "out_volt_{p}", "label": "Çıkış gerilimi L{p}", "oid": "1.3.6.1.2.1.33.1.4.4.1.2.{p}", "unit": "V"},
+  {"group": "Çıkış", "key": "out_curr_{p}", "label": "Çıkış akımı L{p}", "oid": "1.3.6.1.2.1.33.1.4.4.1.3.{p}", "scale": 0.1, "unit": "A"},
+  {"group": "Çıkış", "key": "out_power_{p}", "label": "Çıkış gücü L{p}", "oid": "1.3.6.1.2.1.33.1.4.4.1.4.{p}", "unit": "W"},
+  {"group": "Çıkış", "key": "out_freq", "label": "Çıkış frekansı", "oid": "1.3.6.1.2.1.33.1.4.2.0", "scale": 0.1, "unit": "Hz"},
+
+  {"group": "Bypass", "key": "byp_freq", "label": "Bypass frekansı", "oid": "1.3.6.1.2.1.33.1.5.1.0", "scale": 0.1, "unit": "Hz"},
+  {"group": "Bypass", "key": "byp_volt_{p}", "label": "Bypass gerilimi L{p}", "oid": "1.3.6.1.2.1.33.1.5.3.1.2.{p}", "unit": "V"},
+
+  {"group": "Nominal değerler", "key": "cfg_in_volt", "label": "Nominal giriş gerilimi", "oid": "1.3.6.1.2.1.33.1.9.1.0", "unit": "V"},
+  {"group": "Nominal değerler", "key": "cfg_out_volt", "label": "Nominal çıkış gerilimi", "oid": "1.3.6.1.2.1.33.1.9.3.0", "unit": "V"},
+  {"group": "Nominal değerler", "key": "cfg_out_va", "label": "Nominal güç (VA)", "oid": "1.3.6.1.2.1.33.1.9.5.0", "unit": "VA"},
+  {"group": "Nominal değerler", "key": "cfg_out_w", "label": "Nominal güç (W)", "oid": "1.3.6.1.2.1.33.1.9.6.0", "unit": "W"}
+ ]
+}

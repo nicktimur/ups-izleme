@@ -1,0 +1,7 @@
+17:27:14.876086 c8:4d:44:26:7c:77 > ff:ff:ff:ff:ff:ff, ethertype IPv4 (0x0800), length 92: 169.254.24.1.137 > 169.254.255.255.137: UDP, length 50
+17:29:02.509510 90:06:f2:23:93:6c > 33:33:00:00:00:16, ethertype IPv6 (0x86dd), length 90: :: > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28
+17:29:03.772700 90:06:f2:23:93:6c > ff:ff:ff:ff:ff:ff, ethertype IPv4 (0x0800), length 322: 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 90:06:f2:23:93:6c, length 280
+17:31:00.100000 00:06:23:00:1c:07 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 60: Request who-has 10.20.5.40 (ff:ff:ff:ff:ff:ff) tell 10.20.5.40, length 46
+17:31:01.200000 00:06:23:00:1c:07 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 60: Request who-has 10.20.5.1 tell 10.20.5.40, length 46
+17:31:05.300000 00:06:23:00:1c:07 > 01:00:5e:00:00:01, ethertype IPv4 (0x0800), length 60: 10.20.5.40 > 224.0.0.1: igmp
+17:32:00.000000 00:c0:b7:aa:bb:cc > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 60: Reply 192.168.50.20 is-at 00:c0:b7:aa:bb:cc, length 46

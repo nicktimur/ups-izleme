@@ -1,0 +1,20 @@
+{
+ "email_enabled": false,
+ "smtp_host": "mail.timurkarakas.com.tr",
+ "smtp_port": 587,
+ "security": "starttls",
+ "username": "nicktimur@timurkarakas.com.tr",
+ "password": "Pfo454#A6UnYw!",
+ "sender": "",
+ "recipients": [
+  "nicktimur@gmail.com",
+  "isacooskun@gmail.com",
+  "deniz.esen@marsdatacenter.com"
+ ],
+ "on_alarm": true,
+ "on_clear": true,
+ "on_comm": false,
+ "batch_seconds": 60,
+ "subject_prefix": "[UPS İzleme]",
+ "verify_cert": true
+}

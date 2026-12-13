@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:MadCap="http://www.madcapsoftware.com/Schemas/MadCap.xsd" lang="en-us" xml:lang="en-us" data-mc-search-type="Stem" data-mc-help-system-file-name="Default.xml" data-mc-path-to-help-system="../../" data-mc-conditions="Primary.EnergyMeter,Primary.Da esportare in BOSS" data-mc-target-type="WebHelp2" data-mc-runtime-file-type="Topic" data-mc-preload-images="false" data-mc-in-preview-mode="false" data-mc-toc-path="Boss 1.2|Plug-ins|[%=System.LinkedTitle%]">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="utf-8" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>Energy: basic concepts</title>
+        <link href="../../Skins/Default/Stylesheets/Slideshow.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/TextEffects.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Topic.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Styles.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Tablet.css" rel="stylesheet" />
+        <link href="../../Skins/Default/Stylesheets/Components/Mobile.css" rel="stylesheet" />
+        <link href="../Resources/Stylesheets/Styles.css" rel="stylesheet" />
+        <style>body
+{
+	background-color: #ffffff;
+}
+
+</style>
+        <script src="../../Resources/Scripts/custom.modernizr.js">
+        </script>
+        <script src="../../Resources/Scripts/jquery.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.min.js">
+        </script>
+        <script src="../../Resources/Scripts/require.config.js">
+        </script>
+        <script src="../../Resources/Scripts/foundation.min.js">
+        </script>
+        <script src="../../Resources/Scripts/plugins.min.js">
+        </script>
+        <script src="../../Resources/Scripts/MadCapAll.js">
+        </script>
+    </head>
+    <body>
+        <div class="wrapper">
+            <div class="nocontent">
+                <div class="MCBreadcrumbsBox_0 breadcrumbs" data-mc-breadcrumbs-divider=" &gt; " data-mc-breadcrumbs-count="3" data-mc-toc="True"><span class="MCBreadcrumbsPrefix">You are here: </span>
+                </div>
+            </div>
+            <h4>Energy: basic concepts</h4>
+            <h5>Operating principle</h5>
+            <p>This module allows you to monitor electrical consumption and relevant costs, CO<sub>2</sub> emission and optimize consumption. It analyzes real-time consumption values in kW and kWh returned by field meters (power analyzers, energy meters or simply suitably programmed pCO devices) and links them to the relevant costs, even variable, by time slot and period.</p>
+            <h5>Meter models and variables</h5>
+            <p>Various energy meter models are supported and new one can be added by defining their relevant power and energy variables.</p>
+            <p>The following models are currently supported: </p>
+            <ul style="list-style: disc;margin-top: 0cm;" type="disc">
+                <li class="p" value="1">CAREL emeter1</li>
+                <li class="p" value="2">CAREL emeter3</li>
+                <li class="p" value="3">Ducati energia smart più</li>
+                <li class="p" value="4">Gavazzi CPT-DIN Basic - WM14-DIN Basic - WM14-96 Basic</li>
+                <li class="p" value="5">IME ContoD4</li>
+                <li class="p" value="6">IME Nemo96HD</li>
+                <li class="p" value="7">IME Nemod4</li>
+            </ul>
+            <p>and all programmable devices that have output variables expressed in Kw and Kwh (for example, pLoads).</p>
+            <h5>Meter groups</h5>
+            <p>To make the analysis more precise and to indicate any areas where consumption is optimized,  <i>groups</i> of meters that can represent homogeneous utilities (for example, refrigerator counters) or utilities found in a certain site area (for example, warehouses) can be created.</p>
+            <p class="Note" data-mc-autonum="&lt;b&gt;&lt;span style=&quot;color: #bed230;&quot; class=&quot;mcFormatColor&quot;&gt;Note &lt;/span&gt;&lt;/b&gt;"><span class="autonumber"><span><b><span style="color: #bed230;" class="mcFormatColor">Note </span></b></span></span>Up to 10 groups can be set in a site and each group can include up to 10 meters. This for up to a total of 40 meters. Thus a maximum of four groups of 10 meters each or ten groups of four meters each can created.</p>
+            <h5>Consumption by utilities not connected to meters</h5>
+            <p>A site meter must be connected upstream of the entire plant to calculate the consumption by utilities not connected to meters. This site meter must be linked to the  <i>Global group.</i> Energy will calculate the consumption by utilities not connected to the plant by subtracting all groups' consumption from plant consumption (Global group). </p>
+            <h5>Fixed cost/time slots</h5>
+            <p>Energy consumption can be monitored for a fixed cost (<b>Fixed cost</b> settings) or for a cost category by time slot (<b>Time Slot</b> settings).</p>
+            <p>When switching from fixed cost to time slot settings and vice versa, all data collected until that time is saved but only current settings data can be viewed and updated.</p>
+            <p>For time slot monitoring, the maximum settings are:
+         			</p>
+            <ul>
+                <li value="1">eight cost categories per kWh </li>
+                <li value="2">12 slots with cost categories linked to each hour of the day and day, time or date exceptions</li>
+            </ul>
+            <h5>Consumption monitoring</h5>
+            <p>The <b>Dashboard</b> page allows you to monitor the following values:</p>
+            <ul>
+                <li value="1">current and previous months' consumption (kWh)</li>
+                <li value="2">current and previous weeks' consumption (kWh)</li>
+                <li value="3">the cost category and relevant active costs (if monitoring is set for time slots)</li>
+                <li value="4">the amount of CO<sub>2</sub> emitted in the current month and week (Kg per kWh)</li>
+            </ul>
+            <h5>Consumption data analysis</h5>
+            <p>The <b>Graph  </b> page displays consumption statistics and time trends for a given period. The available values are at the plant, group or single meter levels:</p>
+            <ul style="list-style: disc;margin-top: 0cm;" type="disc">
+                <li class="p" value="1">current year consumption or previous year consumption, with monthly details</li>
+                <li class="p" value="2">monthly consumption in the current year, with daily details</li>
+                <li class="p" value="3">weekly consumption in the current year with daily details</li>
+            </ul>
+            <h5>Consumption data export</h5>
+            <p>Log data used for statistics  can be exported in .csv format to be imported, for example, in an Excel file. Data can be on the entire plant (as the sum of set groups), a single meter group or even single meter. The period can be set by the user within the limits shown in the <b>Dashboard</b> page. The detail level can be monthly, daily or hourly.</p>
+            <h5>Programming utility start/stop</h5>
+            <p>The consumption analysis will let the user find consumption that can be reduced by turning off unused utilities (for example, warehouse lights).</p>
+            <p>To do this, connect a control meter upstream of each group that can turn off power.</p>
+            <p>Start/stop is programmed using the plant calendar (see <a href="PlantCalendar_setup_t.htm" class="MCXref xref">"Setting up the plant calendar"</a>). </p>
+            <p>&#160;</p>
+            <div class="MCRelationshipsProxy_0">
+                <p class="taskHeading_task_0">Procedures</p>
+                <p class="taskItem_task_0"><a href="Energy_config_t.htm">Setting up Energy meters</a>
+                </p>
+                <p class="taskItem_task_0"><a href="Energy_monitor_t.htm">Monitoring consumption data</a>
+                </p>
+                <p class="taskItem_task_0"><a href="Energy_analyze_t.htm">Analyzing consumption data</a>
+                </p>
+            </div>
+        </div>
+        <p class="MasterpageFooter"><span class="ProductProduct_name">boss</span> |&#160;<span class="ManualManual_name_Manual" data-mc-conditions="Default.Pubbl_Manuale">User's Guide</span> | <span class="ManualManual_code">Boss_EN_09042018</span>&#160; <span class="ManualManual_version" data-mc-conditions="Default.Boss_1_2">v. 1.2</span>&#160;&#160;<span class="ManualManual_date">APR 2018</span>&#160;|&#160;<span class="CompanyCopyright_short">© 2017 - 2018</span>&#160;<span class="CompanyCompanyName">CAREL INDUSTRIES S.p.A.</span></p>
+    </body>
+</html>

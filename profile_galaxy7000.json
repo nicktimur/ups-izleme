@@ -1,0 +1,367 @@
+{
+ "name": "MGE Galaxy 5000 / 7000 (MGE MIB)",
+ "match": [
+  "1.3.6.1.4.1.705"
+ ],
+ "_aciklama": "MGE kartlari (66123 Galaxy 7000, 66074 Galaxy 5000 ve benzerleri). OID'ler NUT (Network UPS Tools) MGE MIB tanımına ve RFC 1628 UPS-MIB'e dayanır. Ölçekleri (scale) UPS panelindeki değerlerle karşılaştırıp gerekirse düzeltin. Kartın vermediği OID'ler otomatik atlanır.",
+ "phases": 3,
+ "kpi": [
+  "batt_charge",
+  "batt_runtime",
+  "out_load_1",
+  "out_load_2",
+  "out_load_3",
+  "on_battery"
+ ],
+ "metrics": [
+  {
+   "group": "Kimlik",
+   "key": "sys_descr",
+   "label": "Kart",
+   "oid": "1.3.6.1.2.1.1.1.0"
+  },
+  {
+   "group": "Kimlik",
+   "key": "sys_uptime",
+   "label": "Kart çalışma süresi",
+   "oid": "1.3.6.1.2.1.1.3.0",
+   "unit": "ticks"
+  },
+  {
+   "group": "Kimlik",
+   "key": "ups_family",
+   "label": "UPS ailesi",
+   "oid": "1.3.6.1.4.1.705.1.1.1.0"
+  },
+  {
+   "group": "Kimlik",
+   "key": "ups_model",
+   "label": "UPS modeli",
+   "oid": "1.3.6.1.4.1.705.1.1.2.0"
+  },
+  {
+   "group": "Kimlik",
+   "key": "ups_firmware",
+   "label": "Firmware",
+   "oid": "1.3.6.1.4.1.705.1.1.4.0"
+  },
+  {
+   "group": "Kimlik",
+   "key": "ups_serial",
+   "label": "Seri no",
+   "oid": "1.3.6.1.4.1.705.1.1.7.0"
+  },
+  {
+   "group": "Durum",
+   "key": "on_battery",
+   "label": "Aküde çalışıyor",
+   "oid": "1.3.6.1.4.1.705.1.7.3.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "on_bypass",
+   "label": "Bypass'ta",
+   "oid": "1.3.6.1.4.1.705.1.7.4.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "utility_off",
+   "label": "Şebeke yok",
+   "oid": "1.3.6.1.4.1.705.1.7.7.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "inverter_off",
+   "label": "İnverter kapalı",
+   "oid": "1.3.6.1.4.1.705.1.7.9.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "overload",
+   "label": "Aşırı yük",
+   "oid": "1.3.6.1.4.1.705.1.7.10.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "overtemp",
+   "label": "Aşırı sıcaklık",
+   "oid": "1.3.6.1.4.1.705.1.7.11.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Durum",
+   "key": "input_bad",
+   "label": "Giriş hatalı",
+   "oid": "1.3.6.1.4.1.705.1.6.3.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Akü",
+   "key": "batt_charge",
+   "label": "Akü doluluk",
+   "oid": "1.3.6.1.4.1.705.1.5.2.0",
+   "unit": "%",
+   "alarm_below": 40
+  },
+  {
+   "group": "Akü",
+   "key": "batt_runtime",
+   "label": "Kalan süre",
+   "oid": "1.3.6.1.4.1.705.1.5.1.0",
+   "scale": 0.016667,
+   "unit": "dk",
+   "alarm_below": 10
+  },
+  {
+   "group": "Akü",
+   "key": "batt_voltage",
+   "label": "Akü gerilimi",
+   "oid": "1.3.6.1.4.1.705.1.5.5.0",
+   "scale": 0.1,
+   "unit": "V"
+  },
+  {
+   "group": "Akü",
+   "key": "batt_current",
+   "label": "Akü akımı",
+   "oid": "1.3.6.1.4.1.705.1.5.6.0",
+   "scale": 0.1,
+   "unit": "A"
+  },
+  {
+   "group": "Akü",
+   "key": "batt_temp",
+   "label": "Akü sıcaklığı",
+   "oid": "1.3.6.1.4.1.705.1.5.7.0",
+   "unit": "°C",
+   "alarm_above": 35
+  },
+  {
+   "group": "Akü",
+   "key": "batt_fault",
+   "label": "Akü arızası",
+   "oid": "1.3.6.1.4.1.705.1.5.9.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Akü",
+   "key": "batt_replace",
+   "label": "Akü değişimi gerekli",
+   "oid": "1.3.6.1.4.1.705.1.5.11.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Akü",
+   "key": "batt_low",
+   "label": "Akü düşük",
+   "oid": "1.3.6.1.4.1.705.1.5.14.0",
+   "enum": {
+    "1": "EVET",
+    "2": "Hayır"
+   },
+   "alarm_if": [
+    1
+   ]
+  },
+  {
+   "group": "Giriş",
+   "key": "in_volt_{p}",
+   "label": "Giriş gerilimi L{p}",
+   "oid": "1.3.6.1.4.1.705.1.6.2.1.2.{p}",
+   "scale": 0.1,
+   "unit": "V",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.6.2.1.2.{p}.0"
+   ]
+  },
+  {
+   "group": "Giriş",
+   "key": "in_freq_{p}",
+   "label": "Giriş frekansı L{p}",
+   "oid": "1.3.6.1.4.1.705.1.6.2.1.3.{p}",
+   "scale": 0.1,
+   "unit": "Hz",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.6.2.1.3.{p}.0"
+   ]
+  },
+  {
+   "group": "Giriş",
+   "key": "in_curr_{p}",
+   "label": "Giriş akımı L{p}",
+   "oid": "1.3.6.1.4.1.705.1.6.2.1.6.{p}",
+   "scale": 0.1,
+   "unit": "A",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.6.2.1.6.{p}.0"
+   ]
+  },
+  {
+   "group": "Çıkış",
+   "key": "out_load_{p}",
+   "label": "Yük L{p}",
+   "oid": "1.3.6.1.4.1.705.1.7.2.1.4.{p}",
+   "unit": "%",
+   "alarm_above": 90,
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.7.2.1.4.{p}.0"
+   ]
+  },
+  {
+   "group": "Çıkış",
+   "key": "out_volt_{p}",
+   "label": "Çıkış gerilimi L{p}",
+   "oid": "1.3.6.1.4.1.705.1.7.2.1.2.{p}",
+   "scale": 0.1,
+   "unit": "V",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.7.2.1.2.{p}.0"
+   ]
+  },
+  {
+   "group": "Çıkış",
+   "key": "out_freq_{p}",
+   "label": "Çıkış frekansı L{p}",
+   "oid": "1.3.6.1.4.1.705.1.7.2.1.3.{p}",
+   "scale": 0.1,
+   "unit": "Hz",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.7.2.1.3.{p}.0"
+   ]
+  },
+  {
+   "group": "Çıkış",
+   "key": "out_curr_{p}",
+   "label": "Çıkış akımı L{p}",
+   "oid": "1.3.6.1.4.1.705.1.7.2.1.5.{p}",
+   "scale": 0.1,
+   "unit": "A",
+   "alt_oids": [
+    "1.3.6.1.4.1.705.1.7.2.1.5.{p}.0"
+   ]
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_batt_status",
+   "label": "Akü durumu",
+   "oid": "1.3.6.1.2.1.33.1.2.1.0",
+   "enum": {
+    "1": "bilinmiyor",
+    "2": "normal",
+    "3": "DÜŞÜK",
+    "4": "TÜKENDİ"
+   },
+   "alarm_if": [
+    3,
+    4
+   ]
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_batt_charge",
+   "label": "Akü doluluk",
+   "oid": "1.3.6.1.2.1.33.1.2.4.0",
+   "unit": "%"
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_batt_minutes",
+   "label": "Kalan süre",
+   "oid": "1.3.6.1.2.1.33.1.2.3.0",
+   "unit": "dk"
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_out_source",
+   "label": "Çıkış kaynağı",
+   "oid": "1.3.6.1.2.1.33.1.4.1.0",
+   "enum": {
+    "1": "diğer",
+    "2": "yok",
+    "3": "normal",
+    "4": "BYPASS",
+    "5": "AKÜ",
+    "6": "booster",
+    "7": "reducer"
+   },
+   "alarm_if": [
+    2,
+    4,
+    5
+   ]
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_out_load_{p}",
+   "label": "Yük L{p}",
+   "oid": "1.3.6.1.2.1.33.1.4.4.1.5.{p}",
+   "unit": "%"
+  },
+  {
+   "group": "UPS-MIB (standart)",
+   "key": "std_alarms",
+   "label": "Aktif alarm sayısı",
+   "oid": "1.3.6.1.2.1.33.1.6.1.0",
+   "alarm_above": 0
+  }
+ ]
+}

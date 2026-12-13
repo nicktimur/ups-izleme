@@ -1,0 +1,86 @@
+
+<!-- saved from url=(0030)http://10.50.12.6/ups_prop.htm -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+
+<title>UPS Properties</title><!--<base target="_self">--><base href="." target="_self">
+<link rel="stylesheet" type="text/css" href="./mgeweb.css">
+<script src="./ajax.js" type="text/javascript">
+</script>
+<script src="./dhtml.js" type="text/javascript">
+</script>
+<!--[if lt IE 7]>
+<SCRIPT src="html/synoptic/png.js" type="text/javascript">
+</SCRIPT>
+<![endif]-->
+<script language="JavaScript">
+viewEditMode = false;
+var ajaxUpdate = new AJAXRequest();
+var ajaxUpdateMeasure = new AJAXRequest();
+function getUpdate()
+{
+//var xmlhttpTopology = getHTTPObject();
+//var xmlhttpMeasure = getHTTPObject();
+ajaxUpdate.getHTTP("html/synoptic/ups_on_line_bpmanu.js");ajaxUpdateMeasure.getHTTP("html/synoptic/ups_measure_33.js");//xmlhttpTopology.send(null);
+//xmlhttpMeasure.send(null);
+setTimeout("getUpdate();", 10000);
+}
+function UPSProp()
+{
+var index = document.getElementsByName('SelectUPSProp');
+if (index[0].value=="1")
+{
+parent.frames['subsynoptic'].location.replace('ups_propStatus.htm');
+}
+if (index[0].value=="2")
+{
+parent.frames['subsynoptic'].location.replace('ups_propAlarms.htm');
+}
+if (index[0].value=="3")
+{
+parent.frames['subsynoptic'].location.replace('ups_propModules.htm');
+}
+if (index[0].value=="4")
+{
+parent.frames['subsynoptic'].location.replace('ups_propAbout.htm');
+}
+}
+function FromPropAlarmSelect()
+{
+// var index = parent.frames['synoptic'].document.getElementsByName('SelectUPSProp');
+// Tracker 274 : Set UPS Alarms choice into combo box
+//window.confirm(index[0].options[2].value);
+//window.confirm(index[0].options[2].text);
+parent.frames['synoptic'].document.getElementsByName('SelectUPSProp')[0].selectedIndex = 1;
+// document.getElementsByName('SelectUPSProp')[0].selectedIndex = 2;
+// parent.frames['synoptic'].location.reload();
+parent.frames['subsynoptic'].location.replace('ups_propAlarms.htm');
+}
+</script>
+</head><body onload="getUpdate()" leftmargin="0">
+<table width="100%" border="0" cellpadding="5" cellspacing="0">
+<tbody><tr>
+<td class="title" colspan="1">UPS Properties</td><td width="50" align="left" class="title"> <a target="_new" href="http://10.50.12.6/Help/hlpindex.htm">Help </a></td></tr></tbody></table><table width="100%" border="0" cellpadding="5" cellspacing="0">
+<tbody><tr>
+<td align="left">
+<table>
+<tbody><tr>
+<td rowspan="2">
+<div style="position: relative; width: 40px; height: 40px" id="Alarm" classname="layer" usemap="#ZoneSensible" border="0" onclick="FromPropAlarmSelect()"><div id="ups[1].alarm" style="z-index: 0; position: absolute; overflow: hidden; left: 0px; top: 0px; width: 36px; height: 36px; display: block;"><img src="./critical.gif" width="36px" height="36px"></div></div></td><td><b>
+MGE Galaxy 7000 UPS 500 kVA</b>
+</td></tr><tr>
+<td><b>
+Computer Room</b>
+</td></tr><tr>
+<td colspan="2">
+<img src="./G7-500.gif" <="" td=""></td></tr></tbody></table></td><td>
+<table cellpadding="0" cellspacing="0">
+<tbody><tr>
+<td height="158" align="left" valign="top">
+<div style="position: relative;left: 0px;width:20px;" id="Input" classname="layer"><div id="source[1].main" style="z-index: 0; position: absolute; width: 300px; height: 300px; overflow: hidden;"><div id="source[1].output" style="z-index: 28; position: absolute; left: 15px; top: 38px; width: 15px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="15px" height="5px"></div><div id="source[1].source" style="z-index: 29; position: absolute; left: 0px; top: 30px; width: 20px; height: 20px; overflow: hidden; display: block;"><img src="./source_green.gif" width="20px" height="20px"></div></div><div id="source[2].main" style="z-index: 0; position: absolute; width: 300px; height: 300px; overflow: hidden;"><div id="source[2].output" style="z-index: 31; position: absolute; left: 15px; top: 108px; width: 15px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="15px" height="5px"></div><div id="source[2].source" style="z-index: 32; position: absolute; left: 0px; top: 101px; width: 20px; height: 20px; overflow: hidden; display: block;"><img src="./source_green.gif" width="20px" height="20px"></div></div></div><div style="position: relative;left: 30px;width:210px;" id="Main" classname="layer"><div id="ups[1].main1Layer" class="popupFly" style="z-index: 2001; position: absolute; left: 270px; top: 0px; width: 0px; height: 0px; overflow: hidden; visibility: hidden;"><div id="ups[1].main1LayerInfo" style="z-index: 2; position: absolute; left: 0px; top: 0px; width: 250px; height: 160px; overflow: hidden;"><table class="popupTable" width="100%"><tbody><tr><td colspan="2"><b>Normal AC</b></td></tr><tr class="popupData"><td align="left"></td><td>L1</td><td>L2</td><td>L3</td></tr><tr class="popupData"><td align="left">Voltage Ph/N</td><td>236 V</td><td>235 V</td><td>237 V</td></tr><tr class="popupData"><td align="left">Voltage Ph/Ph</td><td>408 V</td><td>409 V</td><td>410 V</td></tr><tr class="popupData"><td align="left">Current</td><td>33 A</td><td>31 A</td><td>31 A</td></tr><tr class="popupData"><td align="left">Frequency</td><td>50.0 Hz</td></tr></tbody></table></div></div><div id="ups[1].main2Layer" class="popupFly" style="z-index: 2003; position: absolute; left: 270px; top: 0px; width: 0px; height: 0px; overflow: hidden; visibility: hidden;"><div id="ups[1].main2LayerInfo" style="z-index: 4; position: absolute; left: 0px; top: 0px; width: 250px; height: 160px; overflow: hidden;"><table class="popupTable" width="100%"><tbody><tr><td colspan="2"><b>Bypass AC</b></td></tr><tr class="popupData"><td align="left"></td><td>L1</td><td>L2</td><td>L3</td></tr><tr class="popupData"><td align="left">Voltage Ph/N</td><td>236 V</td><td>235 V</td><td>237 V</td></tr><tr class="popupData"><td align="left">Voltage Ph/Ph</td><td>408 V</td><td>409 V</td><td>409 V</td></tr><tr class="popupData"><td align="left">Current</td><td>0 A</td><td>0 A</td><td>0 A</td></tr><tr class="popupData"><td align="left">Frequency</td><td>50.0 Hz</td></tr></tbody></table></div></div><div id="ups[1].batteryLayer" class="popupFly" style="z-index: 2005; position: absolute; left: 270px; top: 0px; width: 0px; height: 0px; overflow: hidden; visibility: hidden;"><div id="ups[1].batteryLayerInfo" style="z-index: 6; position: absolute; left: 0px; top: 0px; width: 250px; height: 160px; overflow: hidden;"><table class="popupTable" width="100%"><tbody><tr><td colspan="2"><b>Battery</b></td></tr><tr class="popupData"><td align="left">Battery load level</td><td>100 %</td></tr><tr class="popupData"><td align="left">Remaining backup time</td><td>1 h 12 mn 00 s</td></tr><tr class="popupData"><td align="left"> Voltage</td><td>652 V</td></tr><tr class="popupData"><td align="left">Current</td><td>0 A</td></tr><tr class="popupData"><td align="left">Temperature</td><td>25 ° C</td></tr><tr class="popupData"><td align="left">Life Time</td><td>unknown</td></tr></tbody></table></div></div><div id="ups[1].outputLayer" class="popupFly" style="z-index: 2007; position: absolute; left: 270px; top: 0px; width: 0px; height: 0px; overflow: hidden; visibility: hidden;"><div id="ups[1].outputLayerInfo" style="z-index: 8; position: absolute; left: 0px; top: 0px; width: 310px; height: 200px; overflow: hidden;"><table class="popupTable" width="100%"><tbody><tr><td colspan="2"><b>AC Output</b></td></tr><tr class="popupData"><td align="left"></td><td>L1</td><td>L2</td><td>L3</td></tr><tr class="popupData"><td align="left">Voltage Ph/N</td><td>230 V</td><td>230 V</td><td>230 V</td></tr><tr class="popupData"><td align="left">Voltage Ph/Ph</td><td>399 V</td><td>399 V</td><td>399 V</td></tr><tr class="popupData"><td align="left">Current</td><td>29 A</td><td>32 A</td><td>25 A</td></tr><tr class="popupData"><td align="left">Frequency</td><td>50.0 Hz</td></tr><tr class="popupData"><td align="left">Load level</td><td>4 %</td><td>4 %</td><td>3 %</td></tr><tr class="popupData"><td align="left">Apparent Power</td><td>6.6 kVA</td><td>7.5 kVA</td><td>5.8 kVA</td></tr><tr class="popupData"><td align="left">Active Power</td><td>6.4 kW</td><td>7.3 kW</td><td>5.5 kW</td></tr><tr class="popupData"><td align="left">Crest factor</td><td>1.63</td><td>1.64</td><td>1.70</td></tr></tbody></table></div></div><div id="ups[1].main" style="z-index: 0; position: absolute; width: 300px; height: 300px; overflow: hidden;"><div id="ups[1].border" class="layer" style="z-index: 11; position: absolute; left: 0px; top: 0px; width: 218px; height: 158px; overflow: hidden;"></div><div id="ups[1].main1Flow" style="z-index: 12; position: absolute; left: 0px; top: 38px; width: 20px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="20px" height="5px"></div><div id="ups[1].rectifier" style="z-index: 13; position: absolute; left: 20px; top: 20px; width: 40px; height: 40px; overflow: hidden; display: block;"><img src="./block_rectifier_green.jpg" width="40px" height="40px"></div><div id="ups[1].rectifierFlow" style="z-index: 14; position: absolute; left: 60px; top: 38px; width: 30px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="30px" height="5px"></div><div id="ups[1].battery" style="z-index: 15; position: absolute; left: 70px; top: 60px; width: 40px; height: 40px; overflow: hidden; display: block;"><img src="./block_battery_red.jpg" width="40px" height="40px"></div><div id="ups[1].batteryFlow" style="z-index: 16; position: absolute; left: 88px; top: 40px; width: 5px; height: 20px; overflow: hidden; display: block;"><img src="./flow_on_v.gif" width="5px" height="20px"></div><div id="ups[1].inverterFlow" style="z-index: 17; position: absolute; left: 90px; top: 38px; width: 30px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="30px" height="5px"></div><div id="ups[1].inverter" style="z-index: 18; position: absolute; left: 120px; top: 20px; width: 40px; height: 40px; overflow: hidden; display: block;"><img src="./block_inverter_green.jpg" width="40px" height="40px"></div><div id="ups[1].inverterOutFlow" style="z-index: 19; position: absolute; left: 160px; top: 38px; width: 20px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="20px" height="5px"></div><div id="ups[1].commonInverterBypassFlowH" style="z-index: 20; position: absolute; left: 180px; top: 38px; width: 20px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="20px" height="5px"></div><div id="ups[1].main2Flow" style="z-index: 21; position: absolute; left: 0px; top: 108px; width: 20px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="20px" height="5px"></div><div id="ups[1].automaticBypassInFlowH" style="z-index: 22; position: absolute; left: 20px; top: 108px; width: 100px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="100px" height="5px"></div><div id="ups[1].automaticBypass" style="z-index: 23; position: absolute; left: 120px; top: 90px; width: 40px; height: 40px; overflow: hidden; display: block;"><img src="./block_ss_grey.jpg" width="40px" height="40px"></div><div id="ups[1].automaticBypassOutFlowH" style="z-index: 24; position: absolute; left: 160px; top: 108px; width: 23px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="23px" height="5px"></div><div id="ups[1].automaticBypassOutFlowV" style="z-index: 25; position: absolute; left: 178px; top: 40px; width: 5px; height: 70px; overflow: hidden; display: block;"><img src="./flow_off_v.jpg" width="5px" height="70px"></div><div id="ups[1].output" style="z-index: 26; position: absolute; left: 200px; top: 38px; width: 20px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="20px" height="5px"></div><div id="ups[1].manualBypassInFlowH" style="z-index: 36; position: absolute; left: 18px; top: 138px; width: 62px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="62px" height="5px"></div><div id="ups[1].manualBypassInFlowV" style="z-index: 37; position: absolute; left: 18px; top: 110px; width: 5px; height: 30px; overflow: hidden; display: block;"><img src="./flow_off_v.jpg" width="5px" height="30px"></div><div id="ups[1].manualBypass" style="z-index: 38; position: absolute; left: 80px; top: 130px; width: 20px; height: 20px; overflow: hidden; display: block;"><img src="./switch_open_off_green.jpg" width="20px" height="20px"></div><div id="ups[1].manualBypassOutFlowH" style="z-index: 39; position: absolute; left: 100px; top: 138px; width: 103px; height: 5px; overflow: hidden; display: block;"><img src="./flow_off_h.jpg" width="103px" height="5px"></div><div id="ups[1].manualBypassOutFlowV" style="z-index: 40; position: absolute; left: 198px; top: 40px; width: 5px; height: 100px; overflow: hidden; display: block;"><img src="./flow_off_v.jpg" width="5px" height="100px"></div></div></div><div style="position: relative;left: 250px;width:20px;" id="Output" classname="layer"><div id="load[1].main" style="z-index: 0; position: absolute; width: 300px; height: 300px; overflow: hidden;"><div id="load[1].output" style="z-index: 34; position: absolute; left: 0px; top: 38px; width: 15px; height: 5px; overflow: hidden; display: block;"><img src="./flow_on_h.gif" width="15px" height="5px"></div><div id="load[1].source" style="z-index: 35; position: absolute; left: 15px; top: 30px; width: 20px; height: 20px; overflow: hidden; display: block;"><img src="./source_green.gif" width="20px" height="20px"></div></div></div></td><td width="300" align="left" valign="top">&nbsp; </td></tr><tr>
+<td colspan="2">&nbsp; </td></tr></tbody></table></td></tr></tbody></table><table width="100%" border="0" cellpadding="5" cellspacing="0">
+<form method="POST" action="http://10.50.12.6/ups_prop.htm"></form><tbody><tr cellspacing="0" class="listTitle">
+<td><select name="SelectUPSProp" size="1" onchange="UPSProp()"><option value="1">UPS Status
+</option><option value="2">UPS Alarms
+</option><option value="4">About your UPS
+</option></select></td></tr></tbody></table>
+</body></html>
