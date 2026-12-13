@@ -1250,8 +1250,11 @@ def mge_web_alarm_name(text):
     return text
 
 
+WEB_ERR = {}      # host -> son web okuma hatasinin kisa aciklamasi (alarm satirinda gosterilir)
+
+
 def fetch_mge_web_alarms(host, timeout=3.0, user="MGEUPS", password="MGEUPS"):
-    """Kartin web sayfasindan aktif alarmlari okur (sadece GET). Sayfa yoksa None."""
+    """Kartin web sayfasindan aktif alarmlari okur (sadece GET). Sayfa yoksa None (sebep WEB_ERR[host])."""
     import base64
     import urllib.error
     import urllib.request
@@ -1264,21 +1267,110 @@ def fetch_mge_web_alarms(host, timeout=3.0, user="MGEUPS", password="MGEUPS"):
                 html = r.read().decode("latin-1", "replace")
         except urllib.error.HTTPError as e:
             if e.code == 401:
+                WEB_ERR[host] = "web sayfası parola istiyor"
                 continue
+            WEB_ERR[host] = "web sayfası HTTP %d" % e.code
             return None
-        except Exception:
+        except Exception as e:
+            t = "%s %s" % (type(e).__name__, e)
+            WEB_ERR[host] = ("web sayfası %d sn içinde cevap vermedi" % timeout) if "timed out" in t or "timeout" in t.lower() \
+                else ("web sayfasına bağlanılamadı (%s)" % t[:60])
             return None
         if "Alarm Description" not in html and "listline" not in html:
+            WEB_ERR[host] = "web sayfasında alarm tablosu yok"
+            log = fetch_mge_event_log(host, timeout)        # Galaxy PW: alarm sayfasi bos, olay kaydi var
+            if log is not None:
+                act = active_from_event_log(log)
+                if not act:
+                    WEB_ERR[host] = "alarm sayfası boş, olay kaydında da süren alarm yok"
+                    return None
+                WEB_ERR.pop(host, None)
+                return [{"time": a["since"], "text": a["name"], "severity": "", "event_log": True} for a in act]
             return None
+        WEB_ERR.pop(host, None)
         return parse_mge_web_alarms(html)
     return None
+
+
+# Galaxy PW gibi kartlarda alarm sayfasi bos gelir; olay kaydi (pagelogevent.csv) okunur ve
+# "basladi" olayindan sonra "bitti" olayi gelmemis olanlar o an suren alarm sayilir.
+# (baslangic ifadesi, bitis ifadeleri, Turkce ad) - ifadeler kartin Ingilizce olay metninden.
+MGE_EVENT_PAIRS = [
+    ("utility failure", ("utility restored",), "Şebeke arızası"),
+    ("output on battery", ("return on ups",), "Aküde çalışıyor"),
+    ("ups off sequence started", ("return on ups", "utility restored"), "Kapanma sırası başladı (sunuculara)"),
+    ("ups off sequence in progress", ("return on ups", "utility restored"), "Kapanma sırası sürüyor"),
+    ("output on bypass", ("bypass : return on ups", "bypass: return on ups"), "Bypass'ta"),
+    ("output not protected", ("output on",), "Çıkış korumasız"),
+    ("battery fault", ("battery ok",), "Akü arızası"),
+    ("low battery", ("ups return from low battery",), "Akü düşük"),
+    ("ups battery entering minimum condition", ("ups battery exiting from minimum condition",), "Akü minimum seviyede"),
+    ("ups overload", ("ups return to normal load",), "Aşırı yük"),
+    ("ups over temperature", ("ups return to normal temperature",), "Aşırı sıcaklık"),
+    ("ups battery charger is not active", ("ups battery charger is active",), "Şarj cihazı çalışmıyor"),
+    ("ups communication failed", ("ups communication restored",), "UPS ile kart arasında iletişim yok"),
+]
+
+
+def parse_mge_event_csv(text):
+    """pagelogevent.csv -> (kartin saati 'YYYY/MM/DD HH:MM:SS' ya da '', [(zaman, olay)])"""
+    lines = [l.strip() for l in text.splitlines()]
+    now = lines[0] if lines and re.match(r"^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d$", lines[0]) else ""
+    rows = []
+    for l in lines:
+        m = re.match(r"^(\d{4}/\d\d/\d\d),\s*(\d\d:\d\d:\d\d)\s*,\s*(.+)$", l)
+        if m:
+            rows.append(("%s %s" % (m.group(1), m.group(2)), m.group(3).strip()))
+    return now, rows
+
+
+def active_from_event_log(text, hours=24):
+    """Olay kaydindan su an suren alarmlar (en yenisi once). Kartin kendi saatine gore son 'hours' saat."""
+    now, rows = parse_mge_event_csv(text)
+    if not rows:
+        return []
+    try:
+        ref = time.mktime(time.strptime(now or max(r[0] for r in rows), "%Y/%m/%d %H:%M:%S"))
+    except ValueError:
+        return []
+    active = {}
+    for t, ev in rows:                       # kayit kronolojik; ayni saniyedekiler de sirayla
+        low = ev.lower()
+        for start, ends, name in MGE_EVENT_PAIRS:
+            if low == start or low.startswith(start + " "):
+                active[name] = t
+            elif any(low == e or low.startswith(e + " ") for e in ends):
+                active.pop(name, None)
+    out = []
+    for name, t in sorted(active.items(), key=lambda x: x[1], reverse=True):
+        try:
+            age = ref - time.mktime(time.strptime(t, "%Y/%m/%d %H:%M:%S"))
+        except ValueError:
+            continue
+        if age <= hours * 3600:
+            out.append({"source": "Olay kaydı", "name": name, "since": t.replace("/", "-") + " (kart saati)",
+                        "oid": "eventlog"})
+    return out
+
+
+def fetch_mge_event_log(host, timeout=6.0):
+    """Kartin olay kaydini CSV olarak indirir (sadece GET). Olmazsa None."""
+    import urllib.request
+    try:
+        req = urllib.request.Request("http://%s/pagelogevent.csv" % host, headers={"User-Agent": "ups-izleme"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            text = r.read(400000).decode("latin-1", "replace")
+    except Exception as e:
+        WEB_ERR[host] = "olay kaydı okunamadı (%s)" % ("%s %s" % (type(e).__name__, e))[:60]
+        return None
+    return text if "Description" in text[:200] else None
 
 
 def _web_alarm_items(rows):
     """Ayni alarm birden cok kez listelenirse tek satir + adet."""
     agg = {}
     for r in rows:
-        name = mge_web_alarm_name(r["text"])
+        name = r["text"] if r.get("event_log") else mge_web_alarm_name(r["text"])
         a = agg.setdefault(name, {"source": "Web", "name": name, "since": "", "oid": "web", "count": 0,
                                   "severity": r["severity"], "original": r["text"]})
         a["count"] += 1
@@ -1346,12 +1438,18 @@ def read_alarms(client):
             client._fb_useless = len(descr) == before
         web_port = getattr(client, "web_port", 80 if client.port == 161 else None)
         last_fail = getattr(client, "_no_web_at", None)
-        if present > len(descr) and web_port and (last_fail is None or n - last_fail >= 20):
-            rows_web = fetch_mge_web_alarms("%s:%d" % (client.host, web_port) if web_port != 80 else client.host,
-                                            timeout=min(3.0, client.timeout + 1))
+        fails = getattr(client, "_web_fails", 0)
+        # Kart alarm aninda yavas cevap verebilir: ilk 5 hatada her seferinde yeniden dene, sonra 5 okumada bir.
+        if present > len(descr) and web_port and (last_fail is None or fails < 5 or n - last_fail >= 5):
+            web_host = "%s:%d" % (client.host, web_port) if web_port != 80 else client.host
+            rows_web = fetch_mge_web_alarms(web_host, timeout=6.0)
             if rows_web is None:
                 client._no_web_at = n
+                client._web_fails = fails + 1
+                client._web_err = WEB_ERR.get(web_host, "")
             else:
+                client._web_fails = 0
+                client._web_err = ""
                 web_items = _web_alarm_items(rows_web)
     for idx, d in descr.items():
         if idx in named_idx:
@@ -1371,7 +1469,8 @@ def read_alarms(client):
     elif isinstance(present, int) and present > len(descr):
         out.append({"source": "UPS-MIB", "name": "%d alarm bildiriliyor%s" % (
             present, "" if not descr else " (%d tanesinin adı okunabildi)" % len(descr)) +
-            " — adlar karttan okunamadı. Döküm için: python3 galaxy7000.py alarm-dump " + str(client.host),
+            " — adlar karttan okunamadı" + (" (%s)" % client._web_err if getattr(client, "_web_err", "") else "") +
+            ". Döküm için: python3 galaxy7000.py alarm-dump " + str(client.host),
             "since": "", "oid": "1.3.6.1.2.1.33.1.6.1.0", "unnamed": True})
     # 2) MGE durum bayraklari
     try:

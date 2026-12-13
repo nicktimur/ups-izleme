@@ -8,8 +8,10 @@ e-postada toplanir, boylece ayni anda dusen 10 alarm 10 ayri e-posta olmaz.
 Sadece Python'un kendi smtplib'i kullanilir; Mac ve Windows'ta ayni calisir.
 """
 
+import html
 import json
 import os
+import re
 import smtplib
 import socket
 import ssl
@@ -35,7 +37,8 @@ DEFAULTS = {
     "on_alarm": True,                # yeni alarm
     "on_clear": True,                # alarm bitti / iletisim geri geldi
     "on_comm": True,                 # iletisim kesildi
-    "batch_seconds": 60,             # bu sure icindeki olaylar tek e-postada
+    "batch_seconds": 60,             # ilk alarmdan sonra bu kadar beklenir, ayni anda dusenler tek e-postada
+    "update_minutes": 10,            # olay surerken yeni cihaz/alarm eklenirse en sik bu aralikla guncelleme
     "subject_prefix": "[UPS İzleme]",
     "verify_cert": True,             # sunucu sertifikasini dogrula (kapatmak guvenligi azaltir)
 }
@@ -78,7 +81,7 @@ def save(new):
             continue                                  # degismedi
         if k == "recipients":
             v = split_addrs(v) if isinstance(v, str) else [str(x).strip() for x in v if str(x).strip()]
-        elif k in ("smtp_port", "batch_seconds"):
+        elif k in ("smtp_port", "batch_seconds", "update_minutes"):
             v = int(v or DEFAULTS[k])
         elif isinstance(DEFAULTS[k], bool):
             v = bool(v)
@@ -88,6 +91,7 @@ def save(new):
     if cfg["security"] not in ("starttls", "ssl", "none"):
         cfg["security"] = "starttls"
     cfg["batch_seconds"] = max(5, min(3600, cfg["batch_seconds"]))
+    cfg["update_minutes"] = max(1, min(720, cfg["update_minutes"]))
     with _lock:
         tmp = CONFIG_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -138,7 +142,7 @@ def ssl_context(cfg):
     return ctx
 
 
-def send_mail(cfg, subject, body, timeout=20):
+def send_mail(cfg, subject, body, timeout=20, html_body=None):
     if not cfg.get("smtp_host"):
         raise ValueError("SMTP sunucusu yazılmamış.")
     to = cfg.get("recipients") or []
@@ -154,6 +158,8 @@ def send_mail(cfg, subject, body, timeout=20):
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid()
     msg.set_content(body, charset="utf-8", cte="quoted-printable")
+    if html_body:
+        msg.add_alternative(html_body, subtype="html", charset="utf-8", cte="quoted-printable")
     host, port, sec = cfg["smtp_host"], int(cfg.get("smtp_port") or 587), cfg.get("security", "starttls")
     stage = "%s:%d sunucusuna bağlanırken" % (host, port)
     try:
@@ -227,107 +233,679 @@ def _explain(e):
 
 
 LEVEL_TXT = {"alarm": "ALARM", "ok": "DÜZELDİ", "info": "BİLGİ"}
+COMM_KEY = "__iletisim__"
+
+# Renkler arayuzun acik temasiyla ayni (durum renkleri: iyi / uyari / ciddi / kritik)
+C = {"ok": "#0a8f1f", "okbg": "#e6f4ea", "bad": "#d33a3b", "badbg": "#fdecec", "warn": "#a86b00", "warnbg": "#fff4d6",
+     "warnfill": "#fbb315", "ser": "#c7561f", "serbg": "#fdeee5", "serfill": "#f18a59", "ink": "#1d2433", "dim": "#667085",
+     "line": "#e4e7ec", "bg": "#f2f4f7", "card": "#ffffff", "track": "#eef1f5", "acc": "#257de0"}
+STATE = {   # durum: (etiket, yazi rengi, zemin, cubuk rengi, oncelik)
+    "down": ("Bağlantı yok", C["bad"], C["badbg"], "#d33a3b", 5),
+    "off": ("Çıkış kapalı", C["bad"], C["badbg"], "#d33a3b", 5),
+    "battery": ("Aküde", C["ser"], C["serbg"], C["serfill"], 4),
+    "bypass": ("Bypass", C["warn"], C["warnbg"], C["warnfill"], 3),
+    "alarm": ("Alarm", C["bad"], C["badbg"], "#e98a8b", 2),
+    "normal": ("Normal", C["ok"], C["okbg"], "#9fd8a9", 1),
+    "unknown": ("Bilinmiyor", C["dim"], C["track"], "#d0d5dd", 0),
+}
+_BATT_WORDS = ("aküde çalışıyor", "şebeke yok", "çıkış kaynağı", "aküde geçen süre", "on battery", "aküden besleniyor")
+
+
+def _fold(t):
+    return str(t).replace("İ", "i").replace("I", "ı").casefold()
+
+
+def pretty_alarm(name):
+    """E-postada gosterilecek kisa alarm adi."""
+    n = str(name)
+    m = re.match(r"^(\d+) alarm bildiriliyor", n)
+    if m:
+        return "Kartta %s alarm (adları okunamadı)" % m.group(1)
+    n = re.sub(r"\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$", "", n)
+    n = re.sub(r":\s*EVET$", "", n)
+    n = re.sub(r"^(Aküde geçen süre|Kalan süre):.*$", r"\1", n)
+    return n
+
+
+def _ev_key(e):
+    if e.get("key"):
+        return e["key"]
+    t = e.get("text", "")
+    if t.startswith("İletişim yok") or t.startswith("İletişim geri geldi"):
+        return COMM_KEY
+    if t.startswith("Bitti: "):
+        t = t[7:]
+    return _fold(pretty_alarm(t)).strip()
+
+
+def fmt_dur(sec):
+    sec = int(round(max(0, sec)))
+    if sec < 60:
+        return "%d sn" % sec
+    m, s = divmod(sec, 60)
+    if m < 60:
+        return "%d dk %d sn" % (m, s) if s else "%d dk" % m
+    h, m = divmod(m, 60)
+    return "%d sa %d dk" % (h, m)
+
+
+def _hm(t, sec=True):
+    return datetime.fromtimestamp(t).strftime("%H:%M:%S" if sec else "%H:%M")
+
+
+def _esc(t):
+    return html.escape(str(t), quote=True)
+
+
+def _num(v, nd=0):
+    if v is None:
+        return "–"
+    return ("%%.%df" % nd) % v
 
 
 class Notifier:
-    """Fleet olaylarini toplar ve e-posta olarak gonderir."""
+    """Fleet olaylarini 'olay' (incident) olarak toplar ve e-posta gonderir.
 
-    def __init__(self):
+    - Ilk alarmdan sonra batch_seconds kadar beklenir (ayni anda dusen alarmlar toplanir), sonra
+      tek bir "olay basladi" e-postasi gider: cihazlarin durum tablosu ile.
+    - Olay surerken sadece YENI bir cihaz ya da yeni bir alarm turu eklenirse ve son e-postadan
+      en az update_minutes gectiyse "guncelleme" gider. Deger degisimleri e-posta uretmez.
+    - Butun alarmlar bitip batch_seconds boyunca geri gelmezse "normale dondu" ozeti gider
+      (sure, cihaz zaman cizelgesi, en dusuk aku).
+    """
+
+    def __init__(self, clock=None, sender=None):
         self.lock = threading.Lock()
-        self.queue = []
-        self.first = None
+        self.clock = clock or time.time
+        self.sender = sender or send_mail
+        self.state_fn = None                # Fleet baglar: cihazlarin o anki durumu
+        self.active = {}                    # (cihaz, anahtar) -> olay
+        self.inc = None
         self.last = {"time": None, "ok": None, "error": None, "count": 0}
         self.thread = None
+        self.manual = False                 # testler/onizleme step() ile surer
+        self.cfg_fn = load
 
+    # --- olaylar ------------------------------------------------------------
     def wants(self, cfg, e):
         if not cfg.get("email_enabled"):
             return False
-        txt = e.get("text", "")
         if e.get("level") == "alarm":
-            return cfg.get("on_comm", True) if txt.startswith("İletişim yok") else cfg.get("on_alarm", True)
-        if e.get("level") == "ok":
-            return cfg.get("on_clear", True)
-        return False
+            return cfg.get("on_comm", True) if _ev_key(e) == COMM_KEY else cfg.get("on_alarm", True)
+        return e.get("level") == "ok"
 
     def add(self, e):
-        cfg = load()
+        cfg = self.cfg_fn()
         if not self.wants(cfg, e):
             return
+        now = self.clock()
+        k = (e.get("device", ""), _ev_key(e))
         with self.lock:
-            self.queue.append(e)
-            if self.first is None:
-                self.first = time.time()
-            if not (self.thread and self.thread.is_alive()):
+            if e.get("level") == "alarm":
+                self.active[k] = e
+                if self.inc is None:
+                    self.inc = self._new_inc(now)
+                if k not in self.inc["seen"]:
+                    self.inc["seen"].add(k)
+                    self.inc["fresh"].append(k)
+                self.inc["names"].setdefault(k[0], {})[k[1]] = pretty_alarm(e.get("text", ""))
+                self.inc["hosts"].setdefault(k[0], e.get("host", ""))
+            else:
+                self.active.pop(k, None)
+                if k[1] == COMM_KEY:
+                    for kk in [x for x in self.active if x[0] == k[0] and x[1] == COMM_KEY]:
+                        self.active.pop(kk, None)
+            if self.inc is not None:
+                self.inc["events"].append(dict(e, _t=now))
+            if not self.manual and not (self.thread and self.thread.is_alive()) and self.inc is not None:
                 self.thread = threading.Thread(target=self.run, daemon=True)
                 self.thread.start()
 
+    def _new_inc(self, now):
+        return {"start": now, "events": [], "seen": set(), "fresh": [], "names": {}, "hosts": {}, "sent": 0,
+                "last_mail": None, "clear_since": None, "devs": {}, "order": [], "end": None, "peak": {}}
+
     def run(self):
         while True:
-            cfg = load()
-            with self.lock:
-                if not self.queue:
-                    self.first = None
-                    return
-                wait = self.first + cfg.get("batch_seconds", 60) - time.time()
-            if wait > 0:
-                time.sleep(min(wait, 5))
-                continue
-            with self.lock:
-                batch, self.queue, self.first = self.queue, [], None
-            subject, body = self.compose(cfg, batch)
             try:
-                send_mail(cfg, subject, body)
-                self.set_last(True, None, len(batch))
-                log_line("GÖNDERİLDİ  %s -> %s" % (subject, ", ".join(cfg.get("recipients") or [])))
-            except Exception as ex:
-                self.set_last(False, explain(ex), len(batch))
-                log_line("HATA  %s  (%s)" % (explain(ex), subject))
+                if not self.step():
+                    return
+            except Exception as ex:          # bildirim hatasi izlemeyi durdurmasin
+                log_line("HATA  bildirim döngüsü: %s" % ex)
+            time.sleep(1)
+
+    # --- durum ornekleme ----------------------------------------------------
+    def _devices(self):
+        try:
+            return list(self.state_fn()) if self.state_fn else []
+        except Exception:
+            return []
+
+    def _sample(self, now):
+        inc = self.inc
+        devs = self._devices()
+        act = {}
+        for (dname, key) in self.active:
+            act.setdefault(dname, set()).add(key)
+        names = [d["name"] for d in devs] + [n for n in act if n not in {d["name"] for d in devs}]
+        info = {d["name"]: d for d in devs}
+        for n in names:
+            d = info.get(n, {"name": n, "type": "ups" if "ups" in _fold(n) else "diger", "host": inc["hosts"].get(n, "")})
+            keys = act.get(n, set())
+            st = "normal"
+            if d.get("ok") is False or COMM_KEY in keys:
+                st = "down"
+            elif d.get("mode") == "off":
+                st = "off"
+            elif d.get("mode") == "battery" or any(any(w in k for w in _BATT_WORDS) for k in keys):
+                st = "battery"
+            elif d.get("mode") == "bypass":
+                st = "bypass"
+            elif keys:
+                st = "alarm"
+            elif d.get("ok") is None and "ok" in d:
+                st = "unknown"
+            r = inc["devs"].get(n)
+            if r is None:
+                r = inc["devs"][n] = {"name": n, "type": d.get("type", ""), "host": d.get("host", ""), "segs": [],
+                                      "charge0": d.get("charge"), "min_charge": None, "min_runtime": None,
+                                      "batt_secs": 0.0}
+                inc["order"].append(n)
+            r["now"] = {"state": st, "charge": d.get("charge"), "runtime": d.get("runtime"), "load": d.get("load"),
+                        "alarms": [pretty_alarm(a) for a in d.get("alarms", [])] if "alarms" in d
+                        else sorted(inc["names"].get(n, {}).get(k, k) for k in keys if k != COMM_KEY),
+                        "error": d.get("error")}
+            if r["segs"] and r["segs"][-1][2] == st:
+                if st == "battery":
+                    r["batt_secs"] += now - r["segs"][-1][1]
+                r["segs"][-1][1] = now
+            else:
+                if r["segs"]:
+                    if r["segs"][-1][2] == "battery":
+                        r["batt_secs"] += now - r["segs"][-1][1]
+                    r["segs"][-1][1] = now
+                r["segs"].append([now, now, st])
+            if st != "normal":
+                for f, v in (("min_charge", d.get("charge")), ("min_runtime", d.get("runtime"))):
+                    if v is not None and (r[f] is None or v < r[f]):
+                        r[f] = v
+        nb = sum(1 for r in inc["devs"].values() if r["now"]["state"] == "battery")
+        if nb > inc["peak"].get("battery", 0):
+            inc["peak"]["battery"] = nb
+
+    # --- adim ---------------------------------------------------------------
+    def step(self, now=None):
+        """Bir zaman adimi: ornekle, gerekiyorsa e-posta gonder. Olay bittiyse False dondurur."""
+        cfg = self.cfg_fn()
+        now = self.clock() if now is None else now
+        with self.lock:
+            inc = self.inc
+            if inc is None:
+                return False
+            self._sample(now)
+            gather = max(5, int(cfg.get("batch_seconds", 60)))
+            upd = max(1, int(cfg.get("update_minutes", 10))) * 60
+            mail = None
+            if self.active:
+                inc["clear_since"] = None
+                if not inc["sent"] and now - inc["start"] >= gather:
+                    mail = "start"
+                elif inc["sent"] and inc["fresh"] and now - inc["last_mail"] >= upd:
+                    mail = "update"
+            else:
+                inc["clear_since"] = inc["clear_since"] or now
+                if now - inc["clear_since"] >= min(gather, 60):
+                    inc["end"] = inc["clear_since"]
+                    mail = "end" if inc["sent"] else "short"
+                    if mail == "end" and not cfg.get("on_clear", True):
+                        mail = None
+            done = inc["end"] is not None
+            if mail:
+                subject, text, htm = compose(mail, inc, now, cfg)
+                n = len(inc["events"])
+                inc["sent"] += 1
+                inc["last_mail"] = now
+                inc["fresh"] = []
+            if done:
+                self.inc = None
+        if mail:
+            self._send(cfg, subject, text, htm, n)
+        return not done
+
+    def _send(self, cfg, subject, text, htm, n):
+        try:
+            self.sender(cfg, subject, text, html_body=htm)
+            self.set_last(True, None, n)
+            log_line("GÖNDERİLDİ  %s -> %s" % (subject, ", ".join(cfg.get("recipients") or [])))
+        except Exception as ex:
+            self.set_last(False, explain(ex), n)
+            log_line("HATA  %s  (%s)" % (explain(ex), subject))
 
     def set_last(self, ok, err, n):
         with self.lock:
             self.last = {"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "ok": ok, "error": err, "count": n}
 
-    def compose(self, cfg, batch):
-        nal = sum(1 for e in batch if e.get("level") == "alarm")
-        nok = len(batch) - nal
-        first = batch[0]
-        if len(batch) == 1:
-            what = "%s: %s" % (first.get("device", ""), first.get("text", ""))
-            subject = "%s %s %s" % (cfg.get("subject_prefix", ""), LEVEL_TXT.get(first.get("level"), ""), what)
-        else:
-            parts = []
-            if nal:
-                parts.append("%d alarm" % nal)
-            if nok:
-                parts.append("%d düzelme" % nok)
-            devs = sorted({e.get("device", "") for e in batch})
-            subject = "%s %s (%s)" % (cfg.get("subject_prefix", ""), " · ".join(parts),
-                                       ", ".join(devs[:3]) + (" +%d" % (len(devs) - 3) if len(devs) > 3 else ""))
-        lines = ["Veri merkezi izleme sisteminden otomatik bildirim.", ""]
-        for e in sorted(batch, key=lambda x: x.get("time", "")):
-            lines.append("%s  %-8s  %s (%s)" % (e.get("time", ""), LEVEL_TXT.get(e.get("level"), ""),
-                                              e.get("device", ""), e.get("host", "")))
-            lines.append("    %s" % e.get("text", ""))
-        lines += ["", "Bu e-posta %s bilgisayarındaki UPS izleme aracından gönderildi." % socket.gethostname(),
-                  "Ayarlar: arayüzde Bildirimler bölümü."]
-        return subject.strip()[:250], "\n".join(lines)
-
     def status(self):
         with self.lock:
-            return {"queued": len(self.queue), "last": dict(self.last)}
+            inc = self.inc
+            return {"queued": len(inc["events"]) if inc and not inc["sent"] else 0,
+                    "incident": bool(inc), "last": dict(self.last)}
+
+
+# ---------------------------------------------------------------------------
+#  E-posta icerigi
+# ---------------------------------------------------------------------------
+
+def _headline(rows, nups):
+    cnt = {}
+    for r in rows:
+        cnt[r["now"]["state"]] = cnt.get(r["now"]["state"], 0) + 1
+    nb, nd, ny, na, no = (cnt.get(x, 0) for x in ("battery", "down", "bypass", "alarm", "off"))
+    if nb:
+        return ("Şebeke kesintisi: %d/%d UPS aküde" % (nb, nups) if nups else "%d UPS aküde" % nb), "battery"
+    if no:
+        return "%d UPS çıkışı kapalı" % no, "off"
+    if nd:
+        return "%d cihazla iletişim kesildi" % nd, "down"
+    if ny:
+        return "%d UPS bypass'ta" % ny, "bypass"
+    if na:
+        return "%d cihazda alarm" % na, "alarm"
+    return "Alarm durumu değişti", "alarm"
+
+
+def _cause(inc):
+    """Olayin genel adi (ozet e-postasi icin): en agir durum."""
+    worst = "alarm"
+    for r in inc["devs"].values():
+        for s in r["segs"]:
+            if STATE[s[2]][4] > STATE[worst][4]:
+                worst = s[2]
+    return {"battery": "Şebeke kesintisi", "down": "İletişim kesintisi", "off": "UPS çıkışı kapandı",
+            "bypass": "Bypass'a geçiş", "alarm": "Alarm"}.get(worst, "Alarm"), worst
+
+
+def _flow(inc, limit=14):
+    """Olay akisi: ayni alarm birden cok cihazda dustuyse tek satir."""
+    groups = []
+    idx = {}
+    for e in sorted(inc["events"], key=lambda x: x["_t"]):
+        lvl = e.get("level")
+        key = (lvl, _ev_key(e))
+        g = idx.get(key)
+        if g is None or e["_t"] - g["t"] > 120:
+            txt = e.get("text", "")
+            if txt.startswith("Bitti: "):
+                txt = txt[7:]
+            if key[1] == COMM_KEY:
+                txt = "İletişim yok" if lvl == "alarm" else "İletişim geri geldi"
+            g = {"t": e["_t"], "level": lvl, "text": pretty_alarm(txt), "devs": []}
+            idx[key] = g
+            groups.append(g)
+        if e.get("device") not in g["devs"]:
+            g["devs"].append(e.get("device"))
+    more = max(0, len(groups) - limit)
+    if more:
+        groups = groups[:limit // 2] + groups[-(limit - limit // 2):]
+    return groups, more
+
+
+def _devlist(devs, total):
+    if total and len(devs) == total and total > 2:
+        return "tüm cihazlar (%d)" % total
+    if len(devs) > 4:
+        return "%s +%d" % (", ".join(devs[:3]), len(devs) - 3)
+    return ", ".join(devs)
+
+
+def _rows(inc):
+    rows = [inc["devs"][n] for n in inc["order"]]
+    show = [r for r in rows if r["type"] == "ups" or any(s[2] != "normal" for s in r["segs"])]
+    return show
+
+
+def compose(kind, inc, now, cfg):
+    prefix = cfg.get("subject_prefix", "[UPS İzleme]")
+    rows = _rows(inc)
+    nups = sum(1 for r in rows if r["type"] == "ups")
+    host = socket.gethostname()
+    if kind in ("start", "update", "test"):
+        head, st = _headline(rows, nups) if kind != "test" else ("Deneme: e-posta ayarları çalışıyor", "normal")
+        if kind == "update":
+            head = "Devam ediyor · " + head
+        sym = "⚠" if kind != "test" else "✉"
+        subject = "%s %s %s" % (prefix, sym, head)
+        sub = ("Başlangıç %s · %s sürüyor" % (_hm(inc["start"]), fmt_dur(now - inc["start"]))) if kind != "test" else \
+            datetime.fromtimestamp(now).strftime("%d.%m.%Y %H:%M:%S")
+    else:
+        cause, st = _cause(inc)
+        dur = (inc["end"] or now) - inc["start"]
+        head = "Normale döndü · %s %s" % (cause.lower() if cause != "Alarm" else "alarm", fmt_dur(dur))
+        if kind == "short":
+            head = "Kısa süreli %s · %s, kendiliğinden düzeldi" % (cause.lower(), fmt_dur(dur))
+        subject = "%s ✅ %s" % (prefix, head)
+        sub = "%s – %s" % (_hm(inc["start"]), _hm(inc["end"] or now))
+        st = "normal"
+    text = _text(kind, inc, rows, head, sub, now, host)
+    htm = _html(kind, inc, rows, head, sub, st, now, host)
+    return subject.strip()[:250], text, htm
+
+
+def _text(kind, inc, rows, head, sub, now, host):
+    L = [head, sub, ""]
+    if kind in ("start", "update", "test"):
+        L.append("CİHAZLARIN ŞU ANKİ DURUMU")
+        for r in rows:
+            n = r["now"]
+            L.append("  %-22s %-13s akü %%%s  kalan %s dk  yük %%%s" % (
+                r["name"], STATE[n["state"]][0], _num(n["charge"]), _num(n["runtime"]), _num(n["load"])))
+            for a in n["alarms"][:6]:
+                L.append("      · %s" % a)
+    else:
+        L.append("CİHAZ ÖZETİ")
+        for r in rows:
+            L.append("  %-22s aküde %-10s en düşük akü %%%s  %s" % (
+                r["name"], fmt_dur(r["batt_secs"]) if r["batt_secs"] else "–", _num(r["min_charge"]),
+                ", ".join(sorted(inc["names"].get(r["name"], {}).values()))[:120]))
+    if kind != "test":
+        L += ["", "OLAY AKIŞI"]
+        groups, more = _flow(inc)
+        for g in groups:
+            L.append("  %s  %s %s — %s" % (_hm(g["t"]), "▲" if g["level"] == "alarm" else "✓", g["text"],
+                                          _devlist(g["devs"], len(rows))))
+        if more:
+            L.append("  (%d satır daha, tamamı arayüzde: Alarmlar ve kayıtlar)" % more)
+    L += ["", "Bu e-posta %s bilgisayarındaki UPS izleme aracından gönderildi." % host]
+    return "\n".join(L)
+
+
+def _pill(st, label=None):
+    lab, fg, bg = STATE[st][0], STATE[st][1], STATE[st][2]
+    return ('<span style="display:inline-block;padding:3px 9px;border-radius:999px;background:%s;color:%s;'
+            'font-size:12px;font-weight:600;white-space:nowrap">%s</span>' % (bg, fg, _esc(label or lab)))
+
+
+def _pctbar(v, color, h=8):
+    """Yuzde cubugu: tablo hucreleriyle (Outlook dahil her istemcide gorunur), genisligi kaba gore akar."""
+    p = max(0, min(100, v or 0))
+    a = max(1, int(round(p)))
+    cells = '<td width="%d%%" height="%d" style="width:%d%%;background:%s;font-size:0;line-height:0">&nbsp;</td>' % (a, h, a, color)
+    if a < 100:
+        cells += '<td width="%d%%" height="%d" style="width:%d%%;background:%s;font-size:0;line-height:0">&nbsp;</td>' % (100 - a, h, 100 - a, C["track"])
+    return ('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;border-collapse:collapse;'
+            'border-radius:%dpx;overflow:hidden"><tr>%s</tr></table>' % (h // 2, cells))
+
+
+def _tile(label, value, note="", color=None):
+    return ('<td class="tl" valign="top" width="25%%" style="padding:5px;width:25%%"><div style="background:%s;border:1px solid %s;border-radius:12px;padding:11px 13px">'
+            '<div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:%s;white-space:nowrap">%s</div>'
+            '<div style="font-size:21px;font-weight:700;color:%s;margin-top:3px;white-space:nowrap">%s</div>'
+            '<div style="font-size:12px;color:%s;margin-top:1px;white-space:nowrap">%s</div></div></td>'
+            % (C["card"], C["line"], C["dim"], _esc(label), color or C["ink"], value, C["dim"], _esc(note)))
+
+
+def _segments(inc, r, a, b, now):
+    segs, cur = [], a
+    for s0, s1, st in r["segs"]:
+        s0, s1 = max(a, s0), min(b, max(s1, s0))
+        if s0 > cur:
+            segs.append((cur, s0, "normal"))
+        segs.append((s0, s1, st))
+        cur = max(cur, s1)
+    if cur < b:
+        last = r["segs"][-1][2] if r["segs"] else "normal"
+        segs.append((cur, b, last if inc["end"] is None else "normal"))
+    span = max(1.0, b - a)
+    cells = []
+    for s0, s1, st in segs:
+        p = (s1 - s0) / span * 100
+        if p <= 0:
+            continue
+        if cells and cells[-1][1] == st:
+            cells[-1][0] += p
+        else:
+            cells.append([p, st])
+    cells = [[max(1, int(round(c[0]))), c[1]] for c in cells if c[0] >= 0.3]
+    if cells:
+        big = max(range(len(cells)), key=lambda i: cells[i][0])
+        cells[big][0] += 100 - sum(c[0] for c in cells)
+    return cells
+
+
+def _gantt(inc, rows, now):
+    """Zaman cizelgesi: her cihaz icin ad + sure ustte, tam genislikte cubuk altta (telefonda da sigar)."""
+    t0, t1 = inc["start"], (inc["end"] or now)
+    pad = max(10.0, (t1 - t0) * 0.04)
+    a, b = t0 - pad, t1 + pad
+    out = []
+    for r in rows:
+        tds = "".join('<td width="%d%%" height="12" style="width:%d%%;background:%s;font-size:0;line-height:0">&nbsp;</td>'
+                      % (w, w, STATE[st][3] if st != "normal" else "#e3e8ef") for w, st in _segments(inc, r, a, b, now))
+        note = ("aküde " + fmt_dur(r["batt_secs"])) if r["batt_secs"] >= 1 else ""
+        out.append('<tr><td style="padding:7px 0 0"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr>'
+                   '<td style="font-size:13px;color:%s;font-weight:600">%s</td><td align="right" style="font-size:12px;color:%s;white-space:nowrap">%s</td></tr></table>'
+                   '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;border-collapse:collapse;margin-top:4px;border-radius:6px;overflow:hidden"><tr>%s</tr></table></td></tr>'
+                   % (C["ink"], _esc(r["name"]), C["dim"], note, tds))
+    ticks = [a + (b - a) * i / 3 for i in range(4)]
+    axis = ('<tr><td style="padding-top:6px"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr>%s</tr></table></td></tr>'
+            % "".join('<td width="25%%" align="%s" style="font-size:11px;color:%s">%s</td>' % (
+                ("left", "center", "center", "right")[i], C["dim"], _hm(t)) for i, t in enumerate(ticks)))
+    used = []
+    for r in rows:
+        for s in r["segs"]:
+            if s[2] not in used and s[2] != "normal":
+                used.append(s[2])
+    legend = "".join('<span style="display:inline-block;margin:0 14px 4px 0;font-size:12px;color:%s;white-space:nowrap">'
+                     '<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:%s;'
+                     'vertical-align:-1px;margin-right:5px"></span>%s</span>' % (C["dim"], STATE[s][3] if s != "normal" else "#e3e8ef", STATE[s][0])
+                     for s in sorted(used, key=lambda x: -STATE[x][4]) + ["normal"])
+    return ('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">%s%s</table>'
+            '<div style="margin-top:10px">%s</div>' % ("".join(out), axis, legend))
+
+
+def _devcard(name, pill, mid, alarms, dot):
+    """Bir cihaz satiri: ad + durum ustte, olcumler ortada, alarmlar altta. Sutun yok, her genislikte okunur."""
+    return ('<tr><td style="padding:12px 0;border-bottom:1px solid %s">'
+            '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr>'
+            '<td style="font-size:14px;color:%s"><span style="display:inline-block;width:9px;height:9px;border-radius:50%%;background:%s;'
+            'margin-right:8px;vertical-align:1px"></span><b style="font-weight:600">%s</b></td><td align="right">%s</td></tr></table>'
+            '%s%s</td></tr>' % (C["line"], C["ink"], dot, _esc(name), pill, mid,
+                                ('<div style="font-size:12px;line-height:1.55;color:%s;margin-top:6px">%s</div>' % (C["dim"], alarms)) if alarms else ""))
+
+
+def _meas(charge, color, parts):
+    bar = ""
+    if charge is not None:
+        bar = ('<td width="38%%" style="width:38%%;padding-right:10px">%s</td>' % _pctbar(charge, color))
+    txt = " &nbsp;&middot;&nbsp; ".join(p for p in parts if p)
+    return ('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr>%s'
+            '<td style="font-size:13px;color:%s">%s</td></tr></table>' % (bar, C["ink"], txt))
+
+
+def _html(kind, inc, rows, head, sub, st, now, host):
+    banner_fg = "#3d2a00" if st == "bypass" else "#ffffff"
+    banner_bg = {"battery": "#c7561f", "down": "#c0392b", "off": "#c0392b", "alarm": "#c0392b", "bypass": "#fbb315",
+                 "normal": "#0a8f1f"}[st]
+    if kind == "test":
+        banner_bg = C["acc"]
+    icon = {"start": "&#9888;", "update": "&#9888;", "end": "&#10004;", "short": "&#10004;", "test": "&#9993;"}[kind]
+    live = [r["now"] for r in rows]
+    charges = [n["charge"] for n in live if n["charge"] is not None]
+    runs = [n["runtime"] for n in live if n["runtime"] is not None]
+    nups = sum(1 for r in rows if r["type"] == "ups") or len(rows)
+    tiles = []
+    if kind in ("start", "update", "test"):
+        nb = sum(1 for n in live if n["state"] == "battery")
+        nd = sum(1 for n in live if n["state"] == "down")
+        nal = sum(1 for n in live if n["state"] not in ("normal", "unknown"))
+        if kind == "test":
+            tiles.append(_tile("Cihaz", "%d" % len(rows), "izleniyor"))
+            tiles.append(_tile("Alarmda", "%d" % nal, "cihaz", C["bad"] if nal else C["ok"]))
+        else:
+            tiles.append(_tile("Başladı", _hm(inc["start"], False), fmt_dur(now - inc["start"]) + " önce"))
+            tiles.append(_tile("Aküde", "%d/%d" % (nb, nups), "UPS", C["ser"]) if nb else
+                         _tile("Alarmda", "%d/%d" % (nal, len(rows)), "cihaz", C["bad"]))
+        tiles.append(_tile("En düşük akü", "%%%s" % _num(min(charges)) if charges else "–", "şarj",
+                           C["ser"] if charges and min(charges) < 50 else None))
+        tiles.append(_tile("Bağlantı yok", "%d" % nd, "cihaz", C["bad"]) if nd else
+                     _tile("Kalan süre", "%s dk" % _num(min(runs)) if runs else "–", "en kısası"))
+    else:
+        dur = (inc["end"] or now) - inc["start"]
+        mins = [r["min_charge"] for r in rows if r["min_charge"] is not None]
+        mrun = [r["min_runtime"] for r in rows if r["min_runtime"] is not None]
+        aff = sum(1 for r in rows if any(s[2] != "normal" for s in r["segs"]))
+        tiles.append(_tile("Süre", fmt_dur(dur), "%s – %s" % (_hm(inc["start"], False), _hm(inc["end"] or now, False))))
+        tiles.append(_tile("Etkilenen", "%d/%d" % (aff, len(rows)), "cihaz"))
+        tiles.append(_tile("En düşük akü", "%%%s" % _num(min(mins)) if mins else "–", "olay boyunca"))
+        tiles.append(_tile("Kalan süre", "%s dk" % _num(min(mrun)) if mrun else "–", "en kısası"))
+    tiles_html = ('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr>%s</tr><tr>%s</tr></table>'
+                  % ("".join(tiles[:2]), "".join(tiles[2:]))) if False else \
+                 ('<table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr>%s</tr></table>' % "".join(tiles))
+    body = []
+    if kind in ("start", "update", "test"):
+        cards = []
+        for r in sorted(rows, key=lambda r: (-STATE[r["now"]["state"]][4], inc["order"].index(r["name"]))):
+            n = r["now"]
+            al = n["alarms"]
+            if n["state"] == "down" and n.get("error"):
+                al = [str(n["error"])[:90]]
+            col = C["ser"] if n["state"] == "battery" else ("#0a8f1f" if (n["charge"] or 0) >= 50 else C["ser"])
+            parts = []
+            if n["charge"] is not None:
+                parts.append("<b>%%%s</b>" % _num(n["charge"]))
+            if n["runtime"] is not None:
+                parts.append("%s&nbsp;dk kalan" % _num(n["runtime"]))
+            if n["load"] is not None:
+                parts.append("yük&nbsp;%%%s" % _num(n["load"]))
+            cards.append(_devcard(r["name"], _pill(n["state"]), _meas(n["charge"], col, parts) if parts else "",
+                                  " &middot; ".join(_esc(a) for a in al), STATE[n["state"]][3] if n["state"] != "normal" else C["ok"]))
+        body.append(_section("Cihazların şu anki durumu",
+                             '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid %s">%s</table>'
+                             % (C["line"], "".join(cards))))
+    else:
+        body.append(_section("Zaman çizelgesi", _gantt(inc, rows, now)))
+        cards = []
+        for r in rows:
+            seen = sorted(inc["names"].get(r["name"], {}).values())
+            worst = max((s[2] for s in r["segs"]), key=lambda x: STATE[x][4], default="normal")
+            parts = []
+            if r["min_charge"] is not None:
+                parts.append("en düşük akü <b>%%%s</b>" % _num(r["min_charge"]))
+            if r["batt_secs"] >= 1:
+                parts.append("aküde %s" % fmt_dur(r["batt_secs"]))
+            mid = ('<div style="font-size:13px;color:%s;margin-top:6px">%s</div>' % (C["ink"], " &nbsp;&middot;&nbsp; ".join(parts))) if parts else ""
+            cards.append(_devcard(r["name"], _pill(worst) if worst != "normal" else _pill("normal", "Etkilenmedi"), mid,
+                                  " &middot; ".join(_esc(a) for a in seen), STATE[worst][3] if worst != "normal" else C["ok"]))
+        body.append(_section("Cihaz özeti",
+                             '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid %s">%s</table>'
+                             % (C["line"], "".join(cards))))
+    if kind != "test":
+        groups, more = _flow(inc)
+        li = []
+        for g in groups:
+            ok = g["level"] != "alarm"
+            li.append('<tr><td valign="top" style="padding:5px 10px 5px 0;font-size:12px;color:%s;white-space:nowrap;font-family:Consolas,Menlo,monospace">%s</td>'
+                      '<td valign="top" style="padding:9px 8px 5px 0"><div style="width:8px;height:8px;border-radius:50%%;background:%s;font-size:0;line-height:0">&nbsp;</div></td>'
+                      '<td valign="top" style="padding:5px 0;font-size:13px;color:%s;line-height:1.45"><b style="font-weight:600">%s</b>'
+                      '<br><span style="font-size:12px;color:%s">%s</span></td></tr>' % (
+                          C["dim"], _hm(g["t"]), C["ok"] if ok else C["bad"], C["ink"],
+                          ("Düzeldi: " if ok else "") + _esc(g["text"]), C["dim"], _esc(_devlist(g["devs"], len(rows)))))
+        if more:
+            li.append('<tr><td></td><td></td><td style="font-size:12px;color:%s;padding:4px 0">… %d satır daha (tamamı arayüzde: Alarmlar ve kayıtlar)</td></tr>' % (C["dim"], more))
+        body.append(_section("Olay akışı", '<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">%s</table>' % "".join(li)))
+    if kind == "start":
+        note = ("Olay sürerken yalnızca yeni bir cihaz ya da yeni bir alarm eklenirse güncelleme gelir. "
+                "Her şey normale dönünce süre ve zaman çizelgesiyle özet gönderilir.")
+    elif kind == "update":
+        note = "Olay hâlâ sürüyor. Normale dönünce özet gönderilecek."
+    elif kind == "test":
+        note = "Bu bir deneme e-postasıdır. Gerçek alarmlarda bu tasarımda bildirim gelir."
+    else:
+        note = "Bütün alarmlar bitti. Ayrıntılı kayıt arayüzde: Alarmlar ve kayıtlar."
+    return """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>%(title)s</title>
+<style>
+@media only screen and (max-width:620px){
+ .wrap{padding:0!important}
+ .card{border-radius:0!important;border-left:0!important;border-right:0!important}
+ .pad{padding-left:16px!important;padding-right:16px!important}
+ .tl{display:inline-block!important;width:50%%!important;box-sizing:border-box}
+ .hd{font-size:18px!important}
+}
+</style></head>
+<body style="margin:0;padding:0;background:%(bg)s;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;color:%(ink)s;-webkit-text-size-adjust:100%%">
+<div style="display:none;max-height:0;overflow:hidden">%(pre)s</div>
+<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:%(bg)s"><tr><td class="wrap" align="center" style="padding:24px 12px">
+<table class="card" role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="width:100%%;max-width:680px;background:%(card)s;border-radius:16px;overflow:hidden;border:1px solid %(line)s">
+<tr><td class="pad" style="background:%(bbg)s;padding:20px 26px;color:%(bfg)s">
+ <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+ <td style="vertical-align:middle;padding-right:14px"><div style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.18);text-align:center;line-height:42px;font-size:22px;color:%(bfg)s">%(icon)s</div></td>
+ <td style="vertical-align:middle"><div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85">UPS İzleme · Veri merkezi</div>
+ <div class="hd" style="font-size:21px;font-weight:700;line-height:1.25;margin-top:2px">%(head)s</div>
+ <div style="font-size:13px;opacity:.9;margin-top:3px">%(sub)s</div></td></tr></table>
+</td></tr>
+<tr><td class="pad" style="padding:14px 21px 4px">%(tiles)s</td></tr>
+%(body)s
+<tr><td class="pad" style="padding:8px 26px 22px"><div style="font-size:12px;color:%(dim)s;line-height:1.5;border-top:1px solid %(line)s;padding-top:14px">%(note)s<br>
+Gönderen: %(host)s bilgisayarındaki UPS izleme aracı · Ayarlar: arayüzde <b>Bildirimler</b>.</div></td></tr>
+</table></td></tr></table></body></html>""" % {
+        "title": _esc(head), "bg": C["bg"], "ink": C["ink"], "card": C["card"], "line": C["line"], "bbg": banner_bg,
+        "bfg": banner_fg, "icon": icon, "head": _esc(head), "sub": _esc(sub), "tiles": tiles_html, "body": "".join(body),
+        "dim": C["dim"], "note": _esc(note), "host": _esc(host), "pre": _esc(sub)}
+
+
+def _section(title, inner):
+    return ('<tr><td class="pad" style="padding:10px 26px 6px"><div style="font-size:13px;font-weight:700;color:%s;margin:6px 0 8px">%s</div>%s</td></tr>'
+            % (C["ink"], _esc(title), inner))
+
 
 
 NOTIFIER = Notifier()
 
 
-def send_test(cfg=None):
+def scenario_mails(cfg=None, names=None):
+    """13.12.2026 jenerator senaryosunu bugunku tasarimla uretir: [(konu, duz_metin, html)] (gondermez)."""
+    import senaryo
+    base = dict(cfg or load())
+    fixed = dict(base, email_enabled=True, on_alarm=True, on_clear=True, batch_seconds=60, update_minutes=10)
+
+    class N(Notifier):
+        def __init__(self, **kw):
+            Notifier.__init__(self, **kw)
+            self.cfg_fn = lambda: fixed
+    return [(s, t, h) for _, s, t, h in senaryo.replay(N, names=names)]
+
+
+TEST_KINDS = {"start": 0, "end": 1}
+
+
+def send_test(cfg=None, kind="start"):
+    """Deneme e-postasi. kind: 'start' (kesinti basladi) / 'end' (normale dondu) senaryo e-postasi,
+    'basic' kisa durum e-postasi."""
     cfg = cfg or load()
     try:
-        send_mail(cfg, "%s Deneme e-postası" % cfg.get("subject_prefix", ""),
-                  "Bu bir deneme e-postasıdır. UPS izleme aracının e-posta ayarları çalışıyor.\n\n%s" %
-                  datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        if kind in TEST_KINDS:
+            names = [d["name"] for d in NOTIFIER._devices() if d.get("type") == "ups"]
+            mails = scenario_mails(cfg, names if len(names) >= 8 else None)
+            subject, text, htm = mails[TEST_KINDS[kind]]
+            subject = subject.replace(cfg.get("subject_prefix", "[UPS İzleme]"),
+                                      cfg.get("subject_prefix", "[UPS İzleme]") + " [DENEME]", 1)
+            note = "DENEME E-POSTASI · 13.12.2026 jeneratör kesintisi senaryosu"
+            htm = htm.replace("UPS İzleme · Veri merkezi", note, 1)
+            text = "*** %s ***\n\n%s" % (note, text)
+        else:
+            n = NOTIFIER
+            tmp = n._new_inc(time.time())
+            saved, n.inc = n.inc, tmp
+            try:
+                n._sample(time.time())
+            finally:
+                n.inc = saved
+            subject, text, htm = compose("test", tmp, time.time(), cfg)
+            text = "Bu bir deneme e-postasıdır. UPS izleme aracının e-posta ayarları çalışıyor.\n\n" + text
+        send_mail(cfg, subject, text, html_body=htm)
         NOTIFIER.set_last(True, None, 0)
-        log_line("DENEME GÖNDERİLDİ -> %s" % ", ".join(cfg.get("recipients") or []))
+        log_line("DENEME GÖNDERİLDİ (%s) -> %s" % (kind, ", ".join(cfg.get("recipients") or [])))
         return {"ok": True}
     except Exception as e:
         err = explain(e)

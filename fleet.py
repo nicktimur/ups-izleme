@@ -66,6 +66,7 @@ def save_discovery(d, entry):
             json.dump(data, f, ensure_ascii=False, indent=1)
         os.replace(tmp, DISCOVERY_FILE)
 TYPES = ("ups", "crah", "chiller", "diger")
+COMM_KEY = "__iletisim__"
 # Kayitlar: cihaz listesinin yanindaki kayitlar/ klasorune yazilir (testlerde gecici klasor)
 LOG_DIR = os.environ.get("KAYIT_KLASORU") or os.path.join(os.path.dirname(os.path.abspath(DEVICES_FILE)), "kayitlar")
 EVENTS_FILE = os.path.join(LOG_DIR, "alarm_gecmisi.csv")
@@ -108,6 +109,50 @@ def is_ignored(text, words=None):
     words = ignored_alarm_words() if words is None else words
     t = _fold(text)
     return any(w in t for w in words)
+
+
+_VALUE_LABELS = ("son giriş arızası", "aküde geçen süre", "kalan süre", "çıkış kaynağı", "giriş kaynağı")
+_TRUE_WORDS = ("evet", "var", "aktif", "yes", "on", "true", "açık")
+
+
+def alarm_key(name):
+    """Bir alarmin sabit kimligi. Degeri her yoklamada degisen satirlar ("Aküde geçen süre: 87 sn",
+    "3 alarm bildiriliyor", "(×2)") ayni alarm sayilir; "Aküde çalışıyor: EVET" ile "Aküde çalışıyor"
+    ayni alarmdir. Boylece deger degisince yeni alarm + "Bitti" olayi uretilmez."""
+    t = _fold(name).strip()
+    t = re.sub(r"\s*\(×\d+\)", "", t)
+    t = re.sub(r"\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$", "", t)
+    if re.match(r"^\d+ alarm bildiriliyor", t):
+        return "alarm bildiriliyor"
+    for lab in _VALUE_LABELS:                 # "etiket: deger" bicimindeki durum satirlari
+        if t.startswith(lab + ":"):
+            return lab
+    t = re.sub(r":\s*(%s)$" % "|".join(_TRUE_WORDS), "", t)
+    return t.strip()
+
+
+def flag_alarm(label, text):
+    """SNMP satirindan alarm: kimlik etiket (deger degisse de ayni alarm), ad 'etiket: deger'."""
+    txt = str(text).strip()
+    name = label if (not txt or _fold(txt) in _TRUE_WORDS) else "%s: %s" % (label, txt)
+    return {"name": name, "since": "", "key": alarm_key(label)}
+
+
+def merge_alarms(named, flags):
+    """Karttan okunan alarm adlari + SNMP bayraklari; ayni alarm iki kaynaktan gelirse bir kez yazilir."""
+    out, seen = [], set()
+    for a in named:
+        k = a.get("key") or alarm_key(a["name"])
+        if k not in seen:
+            seen.add(k)
+            out.append(dict(a, key=k))
+    for f in flags:
+        k = f["key"]
+        if k in seen or any(x.startswith(k + ":") for x in seen) or "alarm sayısı" in k:
+            continue
+        seen.add(k)
+        out.append(f)
+    return out
 
 
 def drop_ignored(alarms):
@@ -441,10 +486,10 @@ class Worker:
         self._last_alarms = None
         self._last_measure = 0
 
-    def emit(self, level, text):
+    def emit(self, level, text, key=None):
         if self.on_event:
             try:
-                self.on_event(self, level, text)
+                self.on_event(self, level, text, key)
             except Exception:
                 pass
 
@@ -453,27 +498,29 @@ class Worker:
         with self.lock:
             ok = self.state["ok"]
             err = self.state["error"]
-            names = [a["name"] for a in self.state["alarms"]] if ok else None
+            cur = {(a.get("key") or alarm_key(a["name"])): a["name"] for a in self.state["alarms"]} if ok else None
         if ok is False and self._last_ok is not False:
-            self.emit("alarm", "İletişim yok: %s" % (err or ""))
+            self.emit("alarm", "İletişim yok: %s" % (err or ""), COMM_KEY)
         elif ok and self._last_ok is False:
-            self.emit("ok", "İletişim geri geldi")
+            self.emit("ok", "İletişim geri geldi", COMM_KEY)
         if ok is not None:
             self._last_ok = ok
-        if names is None:
+        if cur is None:
             return
         prev = self._last_alarms
+        if isinstance(prev, list):              # eski bicim (ad listesi)
+            prev = {alarm_key(n): n for n in prev}
         if prev is None:
-            for n in names:
-                self.emit("alarm", "%s (%s)" % (n, getattr(self, "start_note", "izleme başladığında aktifti")))
+            for k, n in cur.items():
+                self.emit("alarm", "%s (%s)" % (n, getattr(self, "start_note", "izleme başladığında aktifti")), k)
         else:
-            for n in names:
-                if n not in prev:
-                    self.emit("alarm", n)
-            for n in prev:
-                if n not in names:
-                    self.emit("ok", "Bitti: %s" % n)
-        self._last_alarms = list(names)
+            for k, n in cur.items():
+                if k not in prev:
+                    self.emit("alarm", n, k)
+            for k, n in prev.items():
+                if k not in cur:
+                    self.emit("ok", "Bitti: %s" % n, k)
+        self._last_alarms = dict(cur)
 
     def record_ups(self, ups):
         now = time.time()
@@ -529,7 +576,7 @@ class Worker:
 
     def good(self, **kw):
         if kw.get("alarms"):
-            kw["alarms"] = drop_ignored(kw["alarms"])
+            kw["alarms"] = [dict(a, key=a.get("key") or alarm_key(a["name"])) for a in drop_ignored(kw["alarms"])]
         with self.lock:
             self.state.update(ok=True, error=None, since_fail=None,
                               time=datetime.now().strftime("%H:%M:%S"), **kw)
@@ -600,11 +647,7 @@ class Worker:
                     by = {r["key"]: r for r in rows}
                     kpis = [{"label": by[k]["label"], "text": by[k]["text"], "alarm": bool(by[k]["alarm"])}
                             for k in prof.get("kpi", []) if k in by]
-                    flags = [{"name": r["label"] + ": " + r["text"], "since": ""} for r in rows if r["alarm"]]
-                    names = [a["name"] for a in alarms]
-                    all_al = alarms + [f for f in flags
-                                       if not any(f["name"].startswith(x) for x in names)
-                                       and "alarm sayısı" not in f["name"].lower()]
+                    all_al = merge_alarms(alarms, [flag_alarm(r["label"], r["text"]) for r in rows if r["alarm"]])
                     detail = [{"group": r["group"], "label": r["label"], "text": r["text"], "alarm": bool(r["alarm"])}
                               for r in rows]
                     ups = ups_summary(rows) if d["type"] == "ups" else None
@@ -731,11 +774,12 @@ class Fleet:
             w.track()
         return {"ok": True, "archived": archived, "cleared": n}
 
-    def on_event(self, w, level, text):
+    def on_event(self, w, level, text, key=None):
         if is_ignored(text):
             return
         e = {"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "level": level, "device": w.dev["name"],
-             "type": w.dev["type"], "host": w.dev["host"], "id": w.dev["id"], "text": text}
+             "type": w.dev["type"], "host": w.dev["host"], "id": w.dev["id"], "text": text,
+             "key": key or alarm_key(text[7:] if text.startswith("Bitti: ") else text)}
         with self.ev_lock:
             self.events.appendleft(e)
         _append_csv(EVENTS_FILE, EVENT_FIELDS, {"zaman": e["time"], "seviye": level, "cihaz": e["device"],
@@ -753,6 +797,7 @@ class Fleet:
         self.load_events()
         self.interval = max(2.0, float(interval))
         devs = [d for d in (devices if devices is not None else load_devices()) if d.get("enabled", True)]
+        bildirim.NOTIFIER.state_fn = self.notify_state
         with self.lock:
             for d in devs:
                 w = Worker(d, self.interval)
@@ -773,6 +818,21 @@ class Fleet:
             w.stop.set()
         for w in ws:
             w.thread.join(timeout=3)
+
+    def notify_state(self):
+        """E-posta bildirimi icin cihazlarin o anki durumu (bildirim.Notifier kullanir)."""
+        with self.lock:
+            ws = list(self.workers.values())
+        out = []
+        for w in ws:
+            with w.lock:
+                st = w.state
+                u = st.get("ups") or {}
+                out.append({"id": w.dev["id"], "name": w.dev["name"], "type": w.dev["type"], "host": w.dev["host"],
+                            "ok": st["ok"], "error": st["error"], "mode": u.get("mode") if st["ok"] else None,
+                            "charge": u.get("charge"), "runtime": u.get("runtime"), "load": u.get("load"),
+                            "alarms": [a["name"] for a in st["alarms"]] if st["ok"] else []})
+        return out
 
     def snapshot(self):
         with self.lock:

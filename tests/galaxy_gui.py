@@ -862,7 +862,8 @@ def api_notify_test(b):
             bildirim.save(b["cfg"])
         except (ValueError, OSError) as e:
             return {"ok": False, "error": str(e)}
-    return bildirim.send_test()
+    kind = b.get("kind") if b.get("kind") in ("start", "end", "basic") else "start"
+    return bildirim.send_test(kind=kind)
 
 
 def api_fleet_stop(_):
@@ -935,6 +936,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, "text/csv; charset=utf-8", fh.read(),
                                       {"Content-Disposition": 'attachment; filename="%s"' % name})
             return self._json({"ok": True, "name": name, "events": fleet.read_event_file(ap)})
+        if path == "/api/notify/preview":
+            kind = "end" if "kind=end" in query else "start"
+            mails = bildirim.scenario_mails(names=[d["name"] for d in bildirim.NOTIFIER._devices() if d.get("type") == "ups"] or None)
+            htm = mails[1 if kind == "end" else 0][2]
+            return self._send(200, "text/html; charset=utf-8", htm.encode("utf-8"))
         if path == "/api/events.csv":
             f = fleet.EVENTS_FILE
             if os.path.exists(f):
@@ -1130,6 +1136,11 @@ canvas{width:100%;height:220px;display:block}.legend{display:flex;gap:14px;font-
 .aitem .ai{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:0 0 28px;background:var(--badbg);color:var(--bad)}
 .aitem .ai svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .aitem .ai.ok{background:var(--okbg);color:var(--ok)}.aitem .ai.info{background:var(--acc2);color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chip{font-size:11px;line-height:1.3;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--acc)}.chip.ser{background:var(--serbg);color:var(--ser);border-color:transparent}.chip.bad{background:var(--badbg);color:var(--bad);border-color:transparent}
+.agrp .cnt{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap;padding-top:2px}.aitem .ai.ser{background:var(--serbg);color:var(--ser)}
+.tli .tx .chips{margin-top:3px}.tli .tx .chip{cursor:default;font-size:10.5px;padding:1px 7px}.tli .n{color:var(--dim);font-size:11.5px}
+.incb{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.incb span{font-size:12px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent)}
 .aitem .at{font-size:13px;font-weight:600;line-height:1.3}.aitem .ad{font-size:11.5px;color:var(--dim);margin-top:2px}
 .empty{padding:26px 16px;text-align:center;color:var(--dim);font-size:13px}.empty svg{width:34px;height:34px;stroke:var(--ok);fill:none;stroke-width:1.8;display:block;margin:0 auto 8px}
 .tl{position:relative;max-height:420px;overflow:auto;padding:6px 0}
@@ -1255,7 +1266,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
   </div>
   <div class="card">
    <h2>E-posta</h2>
-   <p class="sub">Alarmlar seçilen adreslere e-postayla gönderilir. Aynı anda düşen alarmlar tek e-postada toplanır. Bu bilgisayarın internete (ya da şirketin e-posta sunucusuna) çıkabilmesi gerekir. Ayarlar <span class="mono" id="emFile">bildirim.json</span> dosyasına kaydedilir.</p>
+   <p class="sub">Alarmlar seçilen adreslere e-postayla gönderilir. Aynı anda düşen alarmlar tek bir "olay" e-postasında toplanır; olay bitince özet gelir. Bu bilgisayarın internete (ya da şirketin e-posta sunucusuna) çıkabilmesi gerekir. Ayarlar <span class="mono" id="emFile">bildirim.json</span> dosyasına kaydedilir.</p>
    <label class="sw"><input type="checkbox" id="emOn"><i></i><span>E-posta bildirimi açık</span></label>
    <div class="preset" style="margin:10px 0 0"><span class="muted" style="font-size:12px;align-self:center">Hazır ayar:</span>
     <button data-p="mail.timurkarakas.com.tr,587,starttls">timurkarakas.com.tr</button><button data-p="smtp.office365.com,587,starttls">Outlook / Microsoft 365</button><button data-p="smtp.gmail.com,587,starttls">Gmail</button><button data-p="smtp.yandex.com.tr,465,ssl">Yandex</button></div>
@@ -1264,11 +1275,16 @@ input[type=range]{padding:0;accent-color:var(--acc)}
    <div class="row"><div><label>Kullanıcı adı</label><input id="emUser" autocomplete="off" placeholder="izleme@sirket.com.tr"></div><div><label>Parola</label><input id="emPass" type="password" autocomplete="new-password" placeholder="(uygulama parolası)"></div></div>
    <label>Gönderen adresi <span class="muted">(boşsa kullanıcı adı)</span></label><input id="emFrom" placeholder="izleme@sirket.com.tr">
    <label>Alıcılar <span class="muted">(virgülle veya alt alta)</span></label><textarea id="emTo" rows="2" placeholder="ad.soyad@sirket.com.tr, nobetci@sirket.com.tr"></textarea>
-   <label class="sw" style="margin-top:8px"><input type="checkbox" id="emAl"><i></i><span>Yeni alarm</span></label>
+   <label class="sw" style="margin-top:8px"><input type="checkbox" id="emAl"><i></i><span>Olay başladı<small>İlk alarmdan sonra toplama süresi kadar beklenir; o arada düşen bütün alarmlar tek e-postada, cihaz durum tablosuyla gelir.</small></span></label>
    <label class="sw"><input type="checkbox" id="emComm"><i></i><span>Cihaz cevap vermiyor (iletişim kesildi)</span></label>
-   <label class="sw"><input type="checkbox" id="emClr"><i></i><span>Alarm bitti / iletişim geri geldi</span></label>
+   <label class="sw"><input type="checkbox" id="emClr"><i></i><span>Normale döndü özeti<small>Bütün alarmlar bitince süre, zaman çizelgesi ve en düşük akü ile tek özet e-postası.</small></span></label>
    <label class="sw"><input type="checkbox" id="emVer"><i></i><span>Sunucu sertifikasını doğrula<small>Kapatmak bağlantıyı yine şifreler ama sunucunun kimliği kontrol edilmez. Sadece sertifika hatası alıyorsanız kapatın.</small></span></label>
-   <div class="row"><div style="max-width:220px"><label>Toplama süresi (sn)</label><input id="emBatch" type="number" min="5" max="3600" value="60"></div><div></div></div>
+   <div class="row"><div style="max-width:220px"><label>Toplama süresi (sn)</label><input id="emBatch" type="number" min="5" max="3600" value="60"></div><div style="max-width:260px"><label>Güncelleme aralığı (dk)</label><input id="emUpd" type="number" min="1" max="720" value="10"></div><div></div></div>
+   <p class="sub" style="margin-top:4px">Olay sürerken yalnızca yeni bir cihaz ya da yeni bir alarm türü eklenirse, en sık bu aralıkla güncelleme gönderilir. Değeri değişen satırlar (ör. aküde geçen süre) e-posta üretmez.</p>
+   <div class="row" style="margin-top:10px;align-items:flex-end"><div style="max-width:340px"><label>Deneme e-postası türü</label><select id="emKind">
+    <option value="start">Senaryo: kesinti başladı (8 UPS aküde)</option><option value="end">Senaryo: normale döndü (özet)</option><option value="basic">Kısa durum e-postası</option></select></div>
+    <div style="padding-bottom:9px;font-size:13px"><a href="/api/notify/preview?kind=start" target="_blank" id="emPrev">Tarayıcıda önizle ↗</a></div></div>
+   <p class="sub" style="margin-top:4px">Senaryo e-postaları 13 Aralık'taki jeneratör kesintisinin gerçek alarm akışından üretilir; konu satırında [DENEME] yazar.</p>
    <button class="b pri" id="emSave">Kaydet</button><button class="b" id="emTest">Kaydet ve deneme e-postası gönder</button>
    <div class="nst" id="emStat"><span class="muted">Henüz e-posta gönderilmedi.</span></div>
   </div>
@@ -1278,13 +1294,14 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 <!-- ALARMLAR VE KAYITLAR -->
 <section class="tab" id="t-alarms">
  <div class="tiles" id="alTiles"></div>
- <div class="panel" style="margin-bottom:18px"><h3>Şu an aktif alarmlar <span class="c" id="alActC"></span></h3><div id="alAct"></div></div>
+ <div class="panel" style="margin-bottom:18px"><h3>Şu an aktif alarmlar <span class="c" style="display:flex;gap:12px;align-items:center"><span id="alActC"></span><span class="seg" id="alView"><button data-v="grp">Alarma göre</button><button data-v="dev">Cihaza göre</button></span></span></h3><div id="alAct"></div></div>
  <div class="panel"><h3>Alarm geçmişi <span class="c" style="display:flex;gap:14px;align-items:center"><a href="/api/events.csv" id="alCsv">CSV indir</a><button class="link" id="alReset" style="margin:0;color:var(--bad)">Geçmişi sıfırla (arşive al)</button></span></h3>
   <div style="padding:14px 16px 0"><div class="filters">
    <select id="alSrc" title="Hangi kayıt gösterilsin"><option value="">Güncel kayıt</option></select>
    <input id="alQ" placeholder="Cihaz veya alarm adı ara">
    <div class="seg" id="alLvl"><button data-l="" class="on">Hepsi</button><button data-l="alarm">Alarm</button><button data-l="ok">Düzelen</button></div>
    <select id="alDev"><option value="">Tüm cihazlar</option></select>
+   <label class="chk" style="margin:0"><input type="checkbox" id="alGrp"> Aynı anda düşenleri grupla</label>
    <span class="muted" style="font-size:12px" id="alFile"></span>
   </div></div>
   <div style="max-height:560px;overflow:auto" id="alHist"></div>
@@ -1601,6 +1618,8 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 <aside class="drawer" id="drawer"><div class="dhd"><div style="flex:1;min-width:0"><h2 id="drT"></h2><div class="sub" id="drS"></div></div><span id="drP"></span><button class="iconbtn" id="drX" title="Kapat"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="dbd" id="drB"></div></aside>
 
 <script>
+let AL_VIEW=localStorage.getItem('alView')||'grp', AL_GRP=localStorage.getItem('alGrp')!=='0';
+
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(path,body){
@@ -1981,7 +2000,7 @@ function upsCard(d,i){ const st=devState(d), u=d.ups||{}, dev=d.device, inf=d.in
      ${spark(d.spark,'sp'+i)}`; }
   const al=d.alarms||[];
   const foot=d.ok===false?'':d.ok==null?`<div class="ufoot">${esc(d.note||'Bağlanıyor…')}</div>`:
-    al.length?`<div class="ufoot bad">${IC.alert}<span title="${esc(al.map(a=>a.name).join('\n'))}">${esc(al[0].name)}${al.length>1?' +'+(al.length-1):''}</span></div>`:
+    al.length?`<div class="ufoot bad">${IC.alert}<span title="${esc(al.map(a=>prettyAl(a.name)).join('\n'))}">${esc(prettyAl(al[0].name))}${al.length>1?' +'+(al.length-1):''}</span></div>`:
     `<div class="ufoot ok">${IC.ok}<span>Alarm yok</span><span class="muted" style="margin-left:auto">${esc(d.time||'')}</span></div>`;
   return `<div class="ups s-${st.c}" data-dev="${esc(dev.id)}"><div class="uh"><div><div class="nm">${esc(dev.name)}</div><div class="sub">${esc(dev.host)}${model?' · '+esc(model):''}${dev.location?' · '+esc(dev.location):''}</div></div>
    <span class="pill ${st.c}">${st.i}${esc(st.l)}</span></div>${body}${foot}</div>`}
@@ -1993,7 +2012,32 @@ function otherCard(d){ const st=devState(d), dev=d.device;
 function shortTime(t){ if(!t)return ''; const today=new Date().toISOString().slice(0,10); const [dd,tt]=String(t).split(' '); if(!tt)return t;
   return dd===new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)?tt.slice(0,5):dd.slice(8,10)+'.'+dd.slice(5,7)+' '+tt.slice(0,5)}
 function activeAlarms(ds){ const out=[]; ds.forEach(d=>{ if(d.ok===false)out.push({d,name:'İletişim yok',since:d.since_fail||'',down:true});
-  (d.alarms||[]).forEach(a=>out.push({d,name:a.name,since:a.since||''}))}); return out}
+  (d.alarms||[]).forEach(a=>out.push({d,name:a.name,key:a.key,since:a.since||''}))}); return out}
+
+// ----- Alarm gruplama: ayni alarm birden cok cihazda ise tek satir (e-postadaki olay akisiyla ayni mantik) -----
+const _fold=t=>String(t).replace(/İ/g,'i').replace(/I/g,'ı').toLocaleLowerCase('tr-TR');
+const VALUE_LABELS=['son giriş arızası','aküde geçen süre','kalan süre','çıkış kaynağı','giriş kaynağı'];
+function akey(n){ let t=_fold(n).trim(); if(t.startsWith('bitti: '))t=t.slice(7);
+  t=t.replace(/\s*\(×\d+\)/g,'').replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'');
+  if(/^\d+ alarm bildiriliyor/.test(t))return 'alarm bildiriliyor'; if(t.startsWith('iletişim yok')||t.startsWith('iletişim geri geldi'))return '__iletisim__';
+  for(const l of VALUE_LABELS)if(t.startsWith(l+':'))return l; return t.replace(/:\s*(evet|var|aktif|yes|on|true|açık)$/,'').trim()}
+function prettyAl(n){ let t=String(n).replace(/^Bitti: /,''); const m=t.match(/^(\d+) alarm bildiriliyor/); if(m)return 'Kartta '+m[1]+' alarm (adları okunamadı)';
+  if(/^İletişim yok/.test(t))return 'İletişim yok'; return t.replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'').replace(/:\s*EVET$/,'').replace(/^(Aküde geçen süre|Kalan süre):.*$/,'$1')}
+const BATT_KEYS=['aküde çalışıyor','şebeke yok','çıkış kaynağı','aküde geçen süre'];
+function groupActive(acts){ const m=new Map(); acts.forEach(a=>{ const k=a.down?'__iletisim__':(a.key||akey(a.name)); let g=m.get(k);
+    if(!g){g={key:k,name:a.down?'İletişim yok':prettyAl(a.name),devs:[],down:a.down,batt:BATT_KEYS.includes(k)};m.set(k,g)} if(!g.devs.includes(a.d))g.devs.push(a.d)});
+  return [...m.values()].sort((a,b)=>(b.down-a.down)||(b.batt-a.batt)||(b.devs.length-a.devs.length)||a.name.localeCompare(b.name,'tr'))}
+const tsec=t=>{const d=new Date(String(t).replace(' ','T'));return isNaN(d)?0:d.getTime()/1000};
+function groupEvents(ev,win=120){ const out=[], open=new Map();
+  ev.slice().reverse().forEach(e=>{ const k=e.level+'|'+(e.key||akey(e.text)), t=tsec(e.time); let g=open.get(k);
+    if(!g||t-g.t>win){g={t,time:e.time,level:e.level,text:prettyAl(e.text),devs:[],hosts:[]};open.set(k,g);out.push(g)}
+    if(!g.devs.includes(e.device)){g.devs.push(e.device);g.hosts.push(e.host)} });
+  return out.reverse()}
+const devList=(n,total)=>{ const T=total||(FS&&FS.devices||[]).length; return n.length>2&&n.length===T?'tüm cihazlar ('+n.length+')':n.length>4?n.slice(0,3).join(', ')+' +'+(n.length-3):n.join(', ')};
+const devChips=(names,cls='',max=8)=>`<div class="chips">${names.slice(0,max).map(n=>`<span class="chip ${cls}">${esc(n)}</span>`).join('')}${names.length>max?`<span class="chip">+${names.length-max}</span>`:''}</div>`;
+const fdur=s=>{s=Math.max(0,Math.round(s)); if(s<60)return s+' sn'; const m=Math.floor(s/60); if(m<60)return m+' dk'+(s%60?' '+(s%60)+' sn':''); return Math.floor(m/60)+' sa '+(m%60)+' dk'};
+function battSince(devs){ // aküye gecis zamani: her cihazin en son "aküde" alarm olayi, en erkeni
+  let best=null; devs.forEach(d=>{ const e=(FS.events||[]).find(e=>e.device===d.device.name&&e.level==='alarm'&&BATT_KEYS.includes(e.key||akey(e.text))); if(e){const t=tsec(e.time); if(best==null||t<best)best=t} }); return best}
 
 function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   const ups=ds.filter(d=>d.device.type==='ups'), oth=ds.filter(d=>d.device.type!=='ups');
@@ -2006,11 +2050,13 @@ function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   let hc='ok',ht,hs,hi=IC.shield;
   if(!run){hc='idle';hi=IC.pause;ht='İzleme kapalı';hs=saved.length?`${saved.length} kayıtlı cihaz var. Başlat'a basın.`:'Önce cihaz listesine cihaz ekleyin.'}
   else if(!ds.some(d=>d.ok!=null)){hc='idle';hi=IC.dot;ht='Cihazlara bağlanılıyor…';hs=ds.length+' cihaz'}
-  else if(onBatt.length){hc='bad';hi=IC.batt;ht=onBatt.length+' UPS aküde çalışıyor';hs=onBatt.map(d=>d.device.name).join(', ')}
+  else if(onBatt.length){hc='bad';hi=IC.batt;const t0=battSince(onBatt), mc=onBatt.filter(d=>d.ups.charge!=null).sort((a,b)=>a.ups.charge-b.ups.charge)[0], mr=onBatt.filter(d=>d.ups.runtime!=null).sort((a,b)=>a.ups.runtime-b.ups.runtime)[0];
+    ht=(onBatt.length===ups.length?'Şebeke kesintisi: ':'')+onBatt.length+'/'+ups.length+' UPS aküde';
+    hs=`<span style="display:block">${onBatt.length===ups.length?'Bütün UPS\'ler aküden besleniyor':esc(devList(onBatt.map(d=>d.device.name),ups.length))}</span><span class="incb">${t0?`<span>${new Date(t0*1000).toLocaleTimeString('tr-TR')}'dan beri · ${fdur(Date.now()/1000-t0)}</span>`:''}${mc?`<span>En düşük akü %${fmt(mc.ups.charge)}</span>`:''}${mr?`<span>En kısa kalan süre ${fmt(mr.ups.runtime)} dk</span>`:''}</span>`}
   else if(nDown||nAlDev){hc='bad';hi=IC.alert;ht=[nAlDev?nAlDev+' cihazda alarm':'',nDown?nDown+' cihaz cevap vermiyor':''].filter(Boolean).join(' · ');hs=`${acts.length} aktif kayıt · ${ds.length} cihaz izleniyor · ${FS.started}'dan beri`}
   else if(onByp.length){hc='warn';hi=IC.route;ht=onByp.length+' UPS bypass\'ta';hs=onByp.map(d=>d.device.name).join(', ')}
   else {ht='Tüm sistemler normal';hs=`${ds.length} cihaz izleniyor · ${FS.started}'dan beri · her ${fmt(FS.interval)} sn`}
-  $('#hIcon').className='hicon '+hc; $('#hIcon').innerHTML=hi; $('#hTitle').textContent=ht; $('#hSub').textContent=hs;
+  $('#hIcon').className='hicon '+hc; $('#hIcon').innerHTML=hi; $('#hTitle').textContent=ht; if(/^<span/.test(hs))$('#hSub').innerHTML=hs; else $('#hSub').textContent=hs;
   // kutucuklar
   const upsOk=ups.filter(d=>d.ok).length, upsT=run?ups.length:saved.filter(d=>d.type==='ups').length;
   const loads=ups.filter(d=>d.ok&&d.ups&&d.ups.load!=null), la=avg(loads.map(d=>d.ups.load)), lmax=loads.slice().sort((a,b)=>b.ups.load-a.ups.load)[0];
@@ -2018,10 +2064,12 @@ function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   const tile=(cls,icon,l,v,s)=>`<div class="tile ${cls}">${icon}<div style="min-width:0"><div class="tl">${l}</div><div class="tv">${v}</div><div class="ts">${s}</div></div></div>`;
   $('#dTiles').innerHTML=
     tile(run&&upsOk<upsT?'bad':'',ring(upsT?upsOk/upsT:0,upsOk<upsT?css('--bad'):css('--ok'),run?upsOk+'/'+upsT:'–'),'Çevrimiçi UPS',run?`${upsOk}<small>/ ${upsT}</small>`:'–',run?(upsT-upsOk?(upsT-upsOk)+' UPS cevap vermiyor':'Hepsi cevap veriyor'):'İzleme kapalı')+
-    tile(acts.length?'bad':'',`<div class="tico ${acts.length?'bad':'ok'}">${IC.bell}</div>`,'Aktif alarm',run?fmt(acts.length):'–',run?(acts.length?`${nAlDev+nDown} cihazda`:'Alarm yok'):'')+
+    tile(acts.length?'bad':'',`<div class="tico ${acts.length?'bad':'ok'}">${IC.bell}</div>`,'Aktif alarm',run?fmt(acts.length):'–',run?(acts.length?`${groupActive(acts).length} tür · ${nAlDev+nDown} cihazda`:'Alarm yok'):'')+
     tile(la!=null&&la>=75?'warn':'',ring(la==null?0:la/100,loadColor(la),la==null?'–':'%'+fmt(la)),'Ortalama yük',la==null?'–':`%${fmt(la)}`,lmax?`En yüksek: ${esc(lmax.device.name)} %${fmt(lmax.ups.load)}`:'')+
     tile(ch&&ch.ups.charge<80?'warn':'',`<div class="tico ${ch&&ch.ups.charge<40?'bad':'ok'}">${IC.batt}</div>`,'En düşük akü',ch?`%${fmt(ch.ups.charge)}`:'–',ch?`${esc(ch.device.name)}${ch.ups.runtime!=null?' · '+fmt(ch.ups.runtime)+' dk':''}`:'')+
-    tile(onBatt.length?'bad':onByp.length?'warn':'',`<div class="tico ${onBatt.length?'bad':onByp.length?'warn':''}">${IC.bolt}</div>`,'Aküde / bypass',run?`${onBatt.length}<small>/ ${onByp.length}</small>`:'–',run?(onBatt.length||onByp.length?'Şebeke veya inverter durumunu kontrol edin':'Tüm UPS\'ler online'):'');
+    tile(onBatt.length?'bad':onByp.length?'warn':'',`<div class="tico ${onBatt.length?'bad':onByp.length?'warn':'ok'}">${IC.bolt}</div>`,'Çalışma modu',
+      !run?'–':(onBatt.length||onByp.length)?[onBatt.length?`${onBatt.length} <small>aküde</small>`:'',onByp.length?`${onByp.length} <small>bypass</small>`:''].filter(Boolean).join(' · '):`${upsOk}<small>/ ${upsT} online</small>`,
+      !run?'':(onBatt.length||onByp.length)?(onBatt.length===ups.length?'Bütün UPS\'ler aküden besleniyor':esc(devList([...onBatt,...onByp].map(d=>d.device.name),ups.length))):'Aküde veya bypass\'ta UPS yok');
   // kartlar
   if(run) $('#dUps').innerHTML=ups.map(upsCard).join('');
   else $('#dUps').innerHTML=saved.filter(d=>d.type==='ups').map(placeholderCard).join('')||`<div class="firstrun" style="grid-column:1/-1">${IC.shield.replace('<svg','<svg width="40" height="40" style="stroke:var(--acc);fill:none;stroke-width:1.6"')}<h2>Henüz izlenecek cihaz yok</h2><p>Sol menüden <b>Cihaz listesi ve tarama</b> bölümüne gidip ağı tarayın, UPS'leri listeye ekleyip kaydedin.</p><button class="b pri" data-go2="all">Cihaz listesine git</button></div>`;
@@ -2029,12 +2077,15 @@ function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   $$('#t-dash [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
   $$('[data-go2]').forEach(b=>b.onclick=()=>show(b.dataset.go2));
   // alarmlar ve olaylar
-  $('#dAlC').textContent=run?acts.length+' kayıt':'';
-  $('#dAl').innerHTML=!run?'<div class="empty">İzleme kapalı.</div>':acts.length?acts.map(a=>`<div class="aitem" data-dev="${esc(a.d.device.id)}" style="cursor:pointer"><div class="ai">${a.down?IC.off:IC.alert}</div><div style="min-width:0"><div class="at">${esc(a.name)}</div><div class="ad">${esc(a.d.device.name)} · ${esc(a.d.device.host)}${a.since?' · '+esc(a.since):''}</div></div></div>`).join(''):
+  const grp=groupActive(acts);
+  $('#dAlC').textContent=run?(acts.length?grp.length+' tür · '+(nAlDev+nDown)+' cihaz':'0'):'';
+  $('#dAl').innerHTML=!run?'<div class="empty">İzleme kapalı.</div>':acts.length?grp.map(g=>{ const c=g.down?'bad':g.batt?'ser':'';
+    return `<div class="aitem agrp"><div class="ai ${c}">${g.down?IC.off:g.batt?IC.batt:IC.alert}</div><div style="min-width:0;flex:1"><div style="display:flex;gap:8px"><div class="at">${esc(g.name)}</div><span class="cnt">${g.devs.length} cihaz</span></div>
+      <div class="chips">${g.devs.map(d=>`<span class="chip ${c}" data-dev="${esc(d.device.id)}" title="${esc(d.device.host)}">${esc(d.device.name)}</span>`).join('')}</div></div></div>`}).join(''):
     `<div class="empty">${IC.ok}Aktif alarm yok</div>`;
   $$('#dAl [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
-  const ev=(FS.events||[]).slice(0,40);
-  $('#dEv').innerHTML=ev.length?ev.map(e=>`<div class="tli"><span class="tt">${esc(shortTime(e.time))}</span><span class="td ${esc(e.level)}"></span><span class="tx"><b>${esc(e.device)}</b> <span>${esc(e.text)}</span></span></div>`).join(''):'<div class="empty" style="padding:18px">Henüz olay yok.</div>';
+  const ev=groupEvents((FS.events||[]).slice(0,300)).slice(0,30);
+  $('#dEv').innerHTML=ev.length?ev.map(e=>`<div class="tli"><span class="tt">${esc(shortTime(e.time))}</span><span class="td ${esc(e.level)}"></span><span class="tx"><b>${e.level==='ok'?'Düzeldi: ':''}${esc(e.text)}</b><br><span class="n">${esc(devList(e.devs))}</span></span></div>`).join(''):'<div class="empty" style="padding:18px">Henüz olay yok.</div>';
   const nav=acts.length; $('#navAl').textContent=nav; $('#navAl').classList.toggle('on',run&&nav>0);
 }
 
@@ -2109,6 +2160,8 @@ function lineChart(el,title,series,o){ if(!el)return; o=o||{};
 // ======================================================================
 let AL_LVL='';
 $$('#alLvl button').forEach(b=>b.onclick=()=>{AL_LVL=b.dataset.l;$$('#alLvl button').forEach(x=>x.classList.toggle('on',x===b));renderAlarms()});
+$$('#alView button').forEach(b=>{b.classList.toggle('on',b.dataset.v===AL_VIEW); b.onclick=()=>{AL_VIEW=b.dataset.v;localStorage.setItem('alView',AL_VIEW);$$('#alView button').forEach(x=>x.classList.toggle('on',x===b));renderAlarms()}});
+$('#alGrp').checked=AL_GRP; $('#alGrp').onchange=()=>{AL_GRP=$('#alGrp').checked;localStorage.setItem('alGrp',AL_GRP?'1':'0');renderAlarms()};
 $('#alQ').oninput=()=>renderAlarms(); $('#alDev').onchange=()=>renderAlarms();
 let AL_SRC='', AL_ARCH=null;
 async function loadArchives(){ const r=await api('/api/events/archives'); const sel=$('#alSrc'), cur=sel.value;
@@ -2136,6 +2189,10 @@ function renderAlarms(){ if(!FS)return; const ds=FS.devices||[], acts=activeAlar
     tile(ds.filter(d=>d.ok===false).length?'bad':'ok',IC.off,'Cevapsız cihaz',ds.filter(d=>d.ok===false).length,'İletişim yok')+
     tile('',IC.load,'Bugünkü olay',evToday.length,alToday+' yeni alarm');
   $('#alActC').textContent=acts.length+' kayıt';
+  if(AL_VIEW==='grp'&&acts.length){ const grp=groupActive(acts);
+    $('#alAct').innerHTML=`<table><tr><th>Alarm</th><th>Cihazlar</th><th style="width:90px">Sayı</th><th></th></tr>${grp.map(g=>{const c=g.down?'bad':g.batt?'ser':'bad';
+      return `<tr><td class="alarm" style="color:var(--${c})"><b>${esc(g.name)}</b></td><td><div class="chips" style="margin:0">${g.devs.map(d=>`<span class="chip" data-dev="${esc(d.device.id)}">${esc(d.device.name)}</span>`).join('')}</div></td><td>${g.devs.length} cihaz</td><td style="text-align:right">${g.down?'':`<button class="link" data-ign="${esc(g.name)}">Yok say</button>`}</td></tr>`}).join('')}</table>`;
+  } else
   $('#alAct').innerHTML=acts.length?`<table><tr><th>Cihaz</th><th>Tür</th><th>Alarm</th><th>Ne zamandır</th><th></th></tr>${acts.map(a=>`<tr data-dev="${esc(a.d.device.id)}" style="cursor:pointer"><td><b>${esc(a.d.device.name)}</b> <span class="muted mono">${esc(a.d.device.host)}</span></td><td>${esc((FS.type_names||{})[a.d.device.type]||'')}</td><td class="alarm">${esc(a.name)}</td><td>${esc(a.since||'-')}</td><td style="text-align:right">${a.down?'':`<button class="link" data-ign="${esc(a.name)}">Yok say</button>`}</td></tr>`).join('')}</table>`:`<div class="empty">${IC.ok}${FS.running?'Aktif alarm yok':'İzleme kapalı'}</div>`;
   $$('#alAct [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
   $$('#alAct [data-ign]').forEach(b=>b.onclick=e=>{e.stopPropagation();ignoreAlarm(b.dataset.ign)});
@@ -2143,6 +2200,9 @@ function renderAlarms(){ if(!FS)return; const ds=FS.devices||[], acts=activeAlar
   if(sel.options.length-1!==names.length){sel.innerHTML='<option value="">Tüm cihazlar</option>'+names.map(n=>`<option>${esc(n)}</option>`).join(''); sel.value=cur}
   const q=$('#alQ').value.toLowerCase(), rows=ev.filter(e=>(!AL_LVL||e.level===AL_LVL)&&(!sel.value||e.device===sel.value)&&(!q||(e.device+' '+e.text+' '+e.host).toLowerCase().includes(q)));
   if(!/arşivlendi/.test($('#alFile').textContent)||AL_SRC)$('#alFile').textContent=AL_SRC?'Arşiv: kayitlar/arsiv/'+AL_SRC:(FS.events_file?'Kayıt dosyası: '+FS.events_file:'');
+  if(AL_GRP&&rows.length){ const gr=groupEvents(rows);
+    $('#alHist').innerHTML=`<table><tr><th>Zaman</th><th>Durum</th><th>Olay</th><th>Cihazlar</th></tr>${gr.map(e=>`<tr><td class="mono">${esc(e.time)}</td><td><span class="lvl ${esc(e.level)}"><i></i>${e.level==='alarm'?'Alarm':e.level==='ok'?'Düzeldi':'Bilgi'}</span></td><td><b>${esc(e.text)}</b></td><td><div class="chips" style="margin:0">${e.devs.map((n,i)=>`<span class="chip" title="${esc(e.hosts[i]||'')}">${esc(n)}</span>`).join('')}</div></td></tr>`).join('')}</table>`;
+    return }
   $('#alHist').innerHTML=rows.length?`<table><tr><th>Zaman</th><th>Durum</th><th>Cihaz</th><th>IP</th><th>Olay</th></tr>${rows.map(e=>`<tr><td class="mono">${esc(e.time)}</td><td><span class="lvl ${esc(e.level)}"><i></i>${e.level==='alarm'?'Alarm':e.level==='ok'?'Düzeldi':'Bilgi'}</span></td><td><b>${esc(e.device)}</b></td><td class="mono">${esc(e.host)}</td><td>${esc(e.text)}</td></tr>`).join('')}</table>`:'<div class="empty">Kayıt yok.</div>';
 }
 // ======================================================================
@@ -2189,11 +2249,17 @@ function chime(){ const a=actx(); if(!a||a.state!=='running')return; const g=0.2
 function updMute(){ const blocked=SND.on&&RINGING&&(!ACX||ACX.state!=='running'); $('#muteBtn').classList.toggle('on',RINGING&&!blocked); $('#unlockBtn').classList.toggle('on',blocked)}
 function ringAlarm(){ if(!SND.on||!RINGING)return; siren(); LAST_RING=Date.now(); clearTimeout(RING_TIMER);
   if(SND.rep>0)RING_TIMER=setTimeout(()=>{ if(RINGING)ringAlarm() },SND.rep*1000); updMute()}
-function soundCheck(){ if(!FS)return; const keys=new Set(FS.running?activeAlarms(FS.devices||[]).map(a=>a.d.device.id+'|'+a.name):[]);
-  if(SEEN===null){SEEN=keys; if(keys.size){RINGING=true;ringAlarm()} updMute(); return}
-  const fresh=[...keys].some(k=>!SEEN.has(k)), gone=[...SEEN].some(k=>!keys.has(k));
-  if(fresh){RINGING=true;ringAlarm()} else if(gone&&SND.on&&SND.clear)chime();
-  if(!keys.size&&RINGING){RINGING=false;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; updMute()}
+// Ses: alarm KIMLIGI (key) degisince calar; "Aküde geçen süre: 87 sn" gibi deger degisimleri sayilmaz.
+// Yalnizca alarmsiz bir cihaz alarma gecince calar (sessize alindiktan sonra da). Alarmdaki bir cihaza
+// yeni alarm eklenmesi ya da 1 dk icinde gidip gelen alarm sireni bastan baslatmaz. Bitti sesi yalnizca butun alarmlar bitince bir kez calar.
+let SEEN_DEV=null;
+function soundCheck(){ if(!FS)return; const acts=FS.running?activeAlarms(FS.devices||[]):[];
+  const keys=new Set(acts.map(a=>a.d.device.id+'|'+(a.down?'__iletisim__':(a.key||a.name)))), devs=new Set(acts.map(a=>a.d.device.id));
+  if(SEEN===null){SEEN=keys; SEEN_DEV=new Map(); devs.forEach(k=>SEEN_DEV.set(k,Date.now())); if(keys.size){RINGING=true;ringAlarm()} updMute(); return}
+  const now=Date.now(), freshDev=[...devs].some(k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>60000), gone=[...SEEN].some(k=>!keys.has(k));
+  if(freshDev){ const was=RINGING; RINGING=true; if(!was||Date.now()-LAST_RING>20000)ringAlarm() }
+  else if(gone&&!keys.size&&SND.on&&SND.clear)chime();
+  if(!keys.size&&RINGING){RINGING=false;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,now)); updMute()}
 $('#muteBtn').onclick=()=>{RINGING=false;clearTimeout(RING_TIMER);stopSound();updMute()};
 $('#unlockBtn').onclick=()=>{unlockAudio(); setTimeout(()=>{ if(RINGING)ringAlarm() },150)};
 
@@ -2207,10 +2273,10 @@ $('#snStop').onclick=()=>stopSound();
 setSnd(); soundInfo();
 function emCfg(){ return {email_enabled:$('#emOn').checked,smtp_host:$('#emHost').value.trim(),smtp_port:+$('#emPort').value||587,security:$('#emSec').value,
   username:$('#emUser').value.trim(),password:$('#emPass').value,sender:$('#emFrom').value.trim(),recipients:$('#emTo').value,
-  on_alarm:$('#emAl').checked,on_comm:$('#emComm').checked,on_clear:$('#emClr').checked,batch_seconds:+$('#emBatch').value||60,verify_cert:$('#emVer').checked}}
+  on_alarm:$('#emAl').checked,on_comm:$('#emComm').checked,on_clear:$('#emClr').checked,batch_seconds:+$('#emBatch').value||60,update_minutes:+$('#emUpd').value||10,verify_cert:$('#emVer').checked}}
 function emFill(c){ $('#emOn').checked=!!c.email_enabled; $('#emHost').value=c.smtp_host||''; $('#emPort').value=c.smtp_port||587; $('#emSec').value=c.security||'starttls';
   $('#emUser').value=c.username||''; $('#emPass').value=c.password||''; $('#emFrom').value=c.sender||''; $('#emTo').value=(c.recipients||[]).join(', ');
-  $('#emAl').checked=c.on_alarm!==false; $('#emComm').checked=c.on_comm!==false; $('#emClr').checked=c.on_clear!==false; $('#emBatch').value=c.batch_seconds||60; $('#emVer').checked=c.verify_cert!==false; $('#emFile').textContent=c.file||'bildirim.json'}
+  $('#emAl').checked=c.on_alarm!==false; $('#emComm').checked=c.on_comm!==false; $('#emClr').checked=c.on_clear!==false; $('#emBatch').value=c.batch_seconds||60; $('#emUpd').value=c.update_minutes||10; $('#emVer').checked=c.verify_cert!==false; $('#emFile').textContent=c.file||'bildirim.json'}
 function emStatus(st,msg){ const l=(st&&st.last)||{}; let h;
   if(msg)h=msg; else if(l.time)h=l.ok?`<span style="color:var(--ok)">✔ Son e-posta ${esc(l.time)} gönderildi (${l.count} olay).</span>`:`<span class="alarm">✖ ${esc(l.time)} gönderilemedi: ${esc(l.error)}</span>`;
   else h='<span class="muted">Henüz e-posta gönderilmedi.</span>';
@@ -2219,8 +2285,9 @@ async function loadNotify(){ const r=await api('/api/notify'); if(r.cfg)emFill(r
 $$('#t-notify .preset button').forEach(b=>b.onclick=()=>{const [h,p,s]=b.dataset.p.split(','); $('#emHost').value=h;$('#emPort').value=p;$('#emSec').value=s});
 $('#emSec').onchange=()=>{ const m={starttls:587,ssl:465,none:25}; if([587,465,25].includes(+$('#emPort').value))$('#emPort').value=m[$('#emSec').value]};
 $('#emSave').onclick=async()=>{ const r=await api('/api/notify',{cfg:emCfg()}); if(r.ok){emFill(r.cfg);emStatus(null,'<span style="color:var(--ok)">✔ Kaydedildi.</span>')}else emStatus(null,`<span class="alarm">${esc(r.error)}</span>`)};
+$('#emKind').onchange=()=>{ const k=$('#emKind').value; $('#emPrev').href='/api/notify/preview?kind='+(k==='end'?'end':'start'); $('#emPrev').style.visibility=k==='basic'?'hidden':''};
 $('#emTest').onclick=async()=>{ $('#emTest').disabled=true; emStatus(null,'<span class="muted">Deneme e-postası gönderiliyor…</span>');
-  const r=await api('/api/notify/test',{cfg:emCfg()}); $('#emTest').disabled=false;
+  const r=await api('/api/notify/test',{cfg:emCfg(),kind:$('#emKind').value}); $('#emTest').disabled=false;
   emStatus(null,r.ok?'<span style="color:var(--ok)">✔ Deneme e-postası gönderildi. Alıcıların gelen kutusunu (ve gereksiz klasörünü) kontrol edin.</span>':`<span class="alarm">✖ Gönderilemedi. ${esc(r.error)}</span><br><span class="muted" style="font-size:12px">Hata ayrıca kayitlar/eposta_gunlugu.txt dosyasına yazıldı.</span>`)};
 
 pollFleet(); setInterval(pollFleet,3000); window.addEventListener('resize',()=>{if(DRAWER)loadDrawer()});
