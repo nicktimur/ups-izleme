@@ -1,4 +1,0 @@
-# Burada yazan alarmlar izleme ekraninda, alarm sayisinda ve alarm gecmisinde gosterilmez.
-# Her satira bir alarm adi ya da adin bir parcasini yazin (buyuk/kucuk harf fark etmez).
-# Arayuzden de duzenlenebilir: Alarmlar ve kayitlar > Yok sayilan alarmlar.
-Teknik kontrol önerilir
