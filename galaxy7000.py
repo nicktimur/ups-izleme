@@ -1337,9 +1337,9 @@ def active_from_event_log(text, hours=24):
     for t, ev in rows:                       # kayit kronolojik; ayni saniyedekiler de sirayla
         low = ev.lower()
         for start, ends, name in MGE_EVENT_PAIRS:
-            if low == start or low.startswith(start + " "):
+            if low == start:
                 active[name] = t
-            elif any(low == e or low.startswith(e + " ") for e in ends):
+            elif low in ends:                # tam eslesme: "Output on" bitisi "Output on battery" ile karismasin
                 active.pop(name, None)
     out = []
     for name, t in sorted(active.items(), key=lambda x: x[1], reverse=True):

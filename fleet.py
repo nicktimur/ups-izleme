@@ -67,6 +67,8 @@ def save_discovery(d, entry):
         os.replace(tmp, DISCOVERY_FILE)
 TYPES = ("ups", "crah", "chiller", "diger")
 COMM_KEY = "__iletisim__"
+RESTORE_MAX_SEC = 6 * 3600      # program kapat-ac: bu kadar eski olmayan durum geri yuklenir
+COMM_FAILS = int(os.environ.get("ILETISIM_HATA_SAYISI", "3"))   # bu kadar art arda cevapsiz okuma = "İletişim yok"
 # Kayitlar: cihaz listesinin yanindaki kayitlar/ klasorune yazilir (testlerde gecici klasor)
 LOG_DIR = os.environ.get("KAYIT_KLASORU") or os.path.join(os.path.dirname(os.path.abspath(DEVICES_FILE)), "kayitlar")
 EVENTS_FILE = os.path.join(LOG_DIR, "alarm_gecmisi.csv")
@@ -78,6 +80,7 @@ _file_lock = threading.Lock()
 
 
 ARCHIVE_DIR = os.path.join(LOG_DIR, "arsiv")
+STATE_FILE = os.path.join(LOG_DIR, "durum.json")      # son alarm durumu (kapat-ac icin)
 IGNORE_FILE = os.environ.get("YOKSAY_DOSYASI") or os.path.join(os.path.dirname(os.path.abspath(DEVICES_FILE)), "yoksayilan_alarmlar.txt")
 IGNORE_HEADER = ("# Burada yazan alarmlar izleme ekraninda, alarm sayisinda ve alarm gecmisinde gosterilmez.\n"
                  "# Her satira bir alarm adi ya da adin bir parcasini yazin (buyuk/kucuk harf fark etmez).\n"
@@ -111,7 +114,127 @@ def is_ignored(text, words=None):
     return any(w in t for w in words)
 
 
-_VALUE_LABELS = ("son giriş arızası", "aküde geçen süre", "kalan süre", "çıkış kaynağı", "giriş kaynağı")
+# ---------------------------------------------------------------------------
+#  Esik alarmlari (UPS olcumlerinden: yuk, aku doluluk, kalan sure, sicaklik, gerilim)
+# ---------------------------------------------------------------------------
+THRESH_FILE = os.environ.get("ESIK_DOSYASI") or os.path.join(os.path.dirname(os.path.abspath(DEVICES_FILE)), "esikler.json")
+# 0 = o esik kapali. Gerilim sapmasi anma degerine gore %: kart faz-faz (~400 V) ya da faz-notr (~230 V)
+# veriyor olabilir; anma degeri okunan degerden kendiliginden secilir.
+THRESH_DEFAULTS = {"enabled": True, "delay": 30,
+                   "load_high": 80, "charge_low": 50, "runtime_low": 10, "batt_temp_high": 35,
+                   "out_v_dev": 10, "in_v_dev": 0}
+# (ayar, olcum, yon, etiket, birim, geri donus payi)
+THRESH_RULES = [
+    ("load_high", "load_max", ">", "Yük yüksek", "%", 3),
+    ("charge_low", "charge", "<", "Akü doluluğu düşük", "%", 3),
+    ("runtime_low", "runtime", "<", "Kalan akü süresi kısa", "dk", 1),
+    ("batt_temp_high", "batt_temp", ">", "Akü sıcaklığı yüksek", "°C", 1),
+    ("out_v_dev", "out_v_dev", ">", "Çıkış gerilimi sapması", "%", 2),
+    ("in_v_dev", "in_v_dev", ">", "Giriş gerilimi sapması", "%", 2),
+]
+_thresh_cache = {"mtime": -1, "cfg": dict(THRESH_DEFAULTS)}
+
+
+def load_thresholds():
+    try:
+        m = os.path.getmtime(THRESH_FILE)
+    except OSError:
+        return dict(THRESH_DEFAULTS)
+    if _thresh_cache["mtime"] != m:
+        cfg = dict(THRESH_DEFAULTS)
+        try:
+            with open(THRESH_FILE, "r", encoding="utf-8-sig") as f:
+                raw = json.load(f)
+            for k in THRESH_DEFAULTS:
+                if k in raw:
+                    cfg[k] = bool(raw[k]) if k == "enabled" else float(raw[k] or 0)
+        except (OSError, ValueError, TypeError):
+            pass
+        _thresh_cache.update(mtime=m, cfg=cfg)
+    return dict(_thresh_cache["cfg"])
+
+
+def save_thresholds(raw):
+    cfg = dict(THRESH_DEFAULTS)
+    for k in THRESH_DEFAULTS:
+        if k in raw:
+            if k == "enabled":
+                cfg[k] = bool(raw[k])
+            else:
+                try:
+                    v = float(raw[k] or 0)
+                except (TypeError, ValueError):
+                    raise ValueError("Geçersiz değer: %s" % k)
+                if v < 0 or v > 1000:
+                    raise ValueError("Değer aralık dışında: %s" % k)
+                cfg[k] = int(v) if v == int(v) else v
+    tmp = THRESH_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, THRESH_FILE)
+    return load_thresholds()
+
+
+def _fmtv(v):
+    return ("%d" % round(v)) if abs(v - round(v)) < 0.05 else ("%.1f" % v).replace(".", ",")
+
+
+def threshold_alarms(ups, mem, now=None, cfg=None):
+    """UPS ozetinden esik alarmlari. mem: cihaz basina durum sozlugu (kosulun ne zamandir surdugu).
+    Kosul 'delay' saniye kesintisiz surerse alarm olur; deger sinirin 'pay' kadar iyi tarafina donunce biter
+    (sinir uzerinde gidip gelen deger surekli alarm/bitti uretmesin)."""
+    now = time.time() if now is None else now
+    cfg = load_thresholds() if cfg is None else cfg
+    out = []
+    if not ups or not cfg.get("enabled"):
+        mem.clear()
+        return out
+    vals = dict(ups)
+    volts = {}
+    for side in ("in_v", "out_v"):
+        xs = [x for x in (ups.get(side) or []) if isinstance(x, (int, float)) and x > 50]   # 0 = kesinti/okunamadi
+        vals[side + "_dev"] = None
+        if xs and not (side == "in_v" and ups.get("mode") == "battery"):
+            nom = 400.0 if sum(xs) / len(xs) > 300 else 230.0
+            far = max(xs, key=lambda x: abs(x - nom))
+            vals[side + "_dev"] = round(abs(far - nom) / nom * 100, 1)
+            volts[side] = far
+    if vals.get("load_max") is None:
+        vals["load_max"] = ups.get("load")
+    for key, field, op, label, unit, margin in THRESH_RULES:
+        lim = float(cfg.get(key) or 0)
+        v = vals.get(field)
+        m = mem.setdefault(key, {"since": None, "on": False})
+        if lim <= 0 or v is None:
+            m.update(since=None, on=False)
+            continue
+        bad = v > lim if op == ">" else v < lim
+        if m["on"]:
+            clear = v <= lim - margin if op == ">" else v >= lim + margin
+            if clear:
+                m.update(since=None, on=False)
+        elif bad:
+            if m["since"] is None:
+                m["since"] = now
+            if now - m["since"] >= float(cfg.get("delay") or 0):
+                m["on"] = True
+        else:
+            m["since"] = None
+        if m["on"] and key.endswith("_v_dev"):
+            side = key[:-4]
+            out.append({"name": "%s: %%%s (%s V, sınır %%%s)" % (label, _fmtv(v), _fmtv(volts.get(side, 0)), _fmtv(lim)),
+                        "since": "", "key": alarm_key(label), "kind": "esik"})
+        elif m["on"]:
+            u = "%" if unit == "%" else ""
+            sfx = "" if unit == "%" else " " + unit
+            out.append({"name": "%s: %s%s%s (sınır %s%s%s)" % (label, u, _fmtv(v), sfx, u, _fmtv(lim), sfx),
+                        "since": "", "key": alarm_key(label), "kind": "esik"})
+    return out
+
+
+_VALUE_LABELS = ("son giriş arızası", "aküde geçen süre", "kalan süre", "çıkış kaynağı", "giriş kaynağı",
+                 "yük yüksek", "akü doluluğu düşük", "kalan akü süresi kısa", "akü sıcaklığı yüksek",
+                 "çıkış gerilimi sapması", "giriş gerilimi sapması")
 _TRUE_WORDS = ("evet", "var", "aktif", "yes", "on", "true", "açık")
 
 
@@ -212,6 +335,34 @@ def read_event_file(path, limit=5000):
         return []
     return [{"time": r.get("zaman", ""), "level": r.get("seviye", ""), "device": r.get("cihaz", ""),
              "type": r.get("tur", ""), "host": r.get("ip", ""), "text": r.get("olay", "")} for r in reversed(rows)]
+
+
+def load_measure_history(names, minutes=60):
+    """Olcum dosyalarindan (dakikada bir) son 'minutes' dakikanin grafik noktalarini geri yukler."""
+    out = {n: [] for n in names}
+    if not names:
+        return out
+    since = time.time() - minutes * 60
+    days = sorted({datetime.fromtimestamp(since).strftime("%Y%m%d"), datetime.now().strftime("%Y%m%d")})
+    num = lambda v: float(v.replace(",", ".")) if v not in ("", None) else None
+    for day in days:
+        p = os.path.join(LOG_DIR, "olcumler_%s.csv" % day)
+        try:
+            with open(p, "r", encoding="utf-8-sig", newline="") as f:
+                for r in csv.DictReader(f, delimiter=";"):
+                    if r.get("cihaz") not in out:
+                        continue
+                    try:
+                        t = time.mktime(time.strptime(r["zaman"], "%Y-%m-%d %H:%M:%S"))
+                        if t < since:
+                            continue
+                        out[r["cihaz"]].append([int(t * 1000)] + [num(r.get(k)) for k in (
+                            "yuk_ort", "yuk_L1", "yuk_L2", "yuk_L3", "aku_yuzde", "kalan_dk", "giris_V", "cikis_V")])
+                    except (ValueError, KeyError):
+                        continue
+        except OSError:
+            continue
+    return out
 
 
 def _append_csv(path, fields, row):
@@ -482,9 +633,11 @@ class Worker:
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.hist = collections.deque(maxlen=HIST_POINTS)
         self.on_event = None            # Fleet baglar: on_event(worker, seviye, metin)
+        self.on_state = None            # Fleet baglar: alarm/iletisim durumu degisince diske yazar
         self._last_ok = None
         self._last_alarms = None
         self._last_measure = 0
+        self.thresh_mem = {}            # esik alarmlari: kosulun ne zamandir surdugu
 
     def emit(self, level, text, key=None):
         if self.on_event:
@@ -504,6 +657,9 @@ class Worker:
         elif ok and self._last_ok is False:
             self.emit("ok", "İletişim geri geldi", COMM_KEY)
         if ok is not None:
+            if self._last_ok != ok and self.on_state:
+                self._last_ok = ok
+                self.on_state()
             self._last_ok = ok
         if cur is None:
             return
@@ -520,7 +676,10 @@ class Worker:
             for k, n in prev.items():
                 if k not in cur:
                     self.emit("ok", "Bitti: %s" % n, k)
+        changed = prev != cur
         self._last_alarms = dict(cur)
+        if changed and self.on_state:
+            self.on_state()
 
     def record_ups(self, ups):
         now = time.time()
@@ -568,6 +727,12 @@ class Worker:
             self.set(ok=False, error="iç hata: %s" % e)
 
     def fail(self, err):
+        self._fails = getattr(self, "_fails", 0) + 1
+        if self._fails < COMM_FAILS and self.state["ok"] is not False:
+            # tek bir zaman asimi (kayip UDP paketi, kartin mesgul anı) hemen "İletişim yok" alarmi olmasin
+            with self.lock:
+                self.state["note_comm"] = "Son okuma cevapsız (%d/%d): %s" % (self._fails, COMM_FAILS, err)
+            return
         with self.lock:
             if self.state["ok"] is not False:
                 self.state["since_fail"] = datetime.now().strftime("%H:%M:%S")
@@ -575,6 +740,8 @@ class Worker:
         self.track()
 
     def good(self, **kw):
+        self._fails = 0
+        kw.setdefault("note_comm", "")
         if kw.get("alarms"):
             kw["alarms"] = [dict(a, key=a.get("key") or alarm_key(a["name"])) for a in drop_ignored(kw["alarms"])]
         with self.lock:
@@ -653,6 +820,7 @@ class Worker:
                     ups = ups_summary(rows) if d["type"] == "ups" else None
                     if ups:
                         self.record_ups(ups)
+                        all_al = all_al + threshold_alarms(ups, self.thresh_mem)
                     self.good(kpis=kpis, alarms=all_al, detail=detail, ups=ups)
                     n += 1
                 except g.SnmpError as e:
@@ -798,22 +966,61 @@ class Fleet:
         self.interval = max(2.0, float(interval))
         devs = [d for d in (devices if devices is not None else load_devices()) if d.get("enabled", True)]
         bildirim.NOTIFIER.state_fn = self.notify_state
+        bildirim.NOTIFIER.restore(os.path.join(LOG_DIR, "olay_durumu.json"))
+        saved = self.load_state()
+        hist = load_measure_history([d["name"] for d in devs if d.get("type") == "ups"])
         with self.lock:
             for d in devs:
                 w = Worker(d, self.interval)
                 w.on_event = self.on_event
-                w._last_ok, w._last_alarms = self.prev.get(d["id"], (None, None))
+                w.on_state = self.save_state
+                w._last_ok, w._last_alarms = self.prev.get(d["id"]) or saved.get(d["id"]) or (None, None)
+                for h in hist.get(d["name"], []):
+                    w.hist.append(h)
+                if hist.get(d["name"]):
+                    w._last_measure = time.time()
                 self.workers[d["id"]] = w
                 w.thread.start()
             self.started = datetime.now().strftime("%H:%M:%S")
         return len(devs)
 
+    def load_state(self):
+        """Program kapatilip acilinca: son bilinen alarm/iletisim durumu (kayitlar/durum.json).
+        Boylece suren alarmlar yeniden "yeni alarm" sayilmaz, kapaliyken bitenler "Bitti" olarak yazilir."""
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            if time.time() - float(st.get("saved", 0)) > RESTORE_MAX_SEC:
+                return {}
+            return {k: (v.get("ok"), v.get("alarms")) for k, v in st.get("devices", {}).items()}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def save_state(self):
+        with self.lock:
+            ws = list(self.workers.values())
+        data = {"saved": time.time(), "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "devices": {w.dev["id"]: {"name": w.dev["name"], "ok": w._last_ok, "alarms": w._last_alarms}
+                            for w in ws}}
+        try:
+            with _file_lock:
+                os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+                tmp = STATE_FILE + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False)
+                os.replace(tmp, STATE_FILE)
+        except OSError:
+            pass
+
     def stop(self):
         with self.lock:
             ws = list(self.workers.values())
-            self.workers = {}
             for w in ws:
                 self.prev[w.dev["id"]] = (w._last_ok, w._last_alarms)
+        if ws:
+            self.save_state()
+        with self.lock:
+            self.workers = {}
         for w in ws:
             w.stop.set()
         for w in ws:

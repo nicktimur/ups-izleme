@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _tmp = tempfile.mkdtemp()
 os.environ["CIHAZ_DOSYASI"] = os.path.join(_tmp, "cihazlar.json")
 os.environ["KESIF_DOSYASI"] = os.path.join(_tmp, "kesif.json")
+os.environ["ILETISIM_HATA_SAYISI"] = "1"   # testte tek cevapsiz okuma yeterli (normalde 3)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import galaxy_gui as gui
 from http.server import ThreadingHTTPServer

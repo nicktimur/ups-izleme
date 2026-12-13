@@ -844,6 +844,19 @@ def api_sound_upload(b):
     return api_sound_info(None)
 
 
+def api_thresh_get(_):
+    return {"ok": True, "cfg": fleet.load_thresholds(), "defaults": fleet.THRESH_DEFAULTS,
+            "file": os.path.basename(fleet.THRESH_FILE)}
+
+
+def api_thresh_save(b):
+    try:
+        cfg = fleet.save_thresholds(b.get("cfg") or {})
+    except (ValueError, OSError) as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "cfg": cfg}
+
+
 def api_notify_get(_):
     return {"ok": True, "cfg": bildirim.public(), "status": bildirim.NOTIFIER.status()}
 
@@ -871,7 +884,7 @@ def api_fleet_stop(_):
     return {"ok": True}
 
 
-GET_ROUTES = {"/api/sound/info": api_sound_info, "/api/notify": api_notify_get, "/api/ignore": api_ignore_get, "/api/events/archives": api_archives, "/api/sysinfo": api_sysinfo, "/api/macs": api_macs_get, "/api/listen": api_listen_get, "/api/devices": api_devices_get}
+GET_ROUTES = {"/api/sound/info": api_sound_info, "/api/thresholds": api_thresh_get, "/api/notify": api_notify_get, "/api/ignore": api_ignore_get, "/api/events/archives": api_archives, "/api/sysinfo": api_sysinfo, "/api/macs": api_macs_get, "/api/listen": api_listen_get, "/api/devices": api_devices_get}
 POST_ROUTES = {"/api/sound": api_sound_upload, "/api/pcip": api_pcip, "/api/find": api_find, "/api/dhcp/start": api_dhcp_start,
                "/api/dhcp/stop": api_dhcp_stop, "/api/serial": api_serial,
                "/api/monitor/start": api_monitor_start, "/api/monitor/stop": api_monitor_stop,
@@ -879,7 +892,7 @@ POST_ROUTES = {"/api/sound": api_sound_upload, "/api/pcip": api_pcip, "/api/find
                "/api/listen/stop": api_listen_stop, "/api/connect": api_connect,
                "/api/devices": api_devices_save, "/api/scan": api_scan, "/api/probe": api_probe, "/api/macfind": api_macfind, "/api/job/stop": api_job_stop,
                "/api/fleet/start": api_fleet_start, "/api/fleet/rediscover": api_fleet_rediscover, "/api/fleet/stop": api_fleet_stop,
-               "/api/ignore": api_ignore_save, "/api/notify": api_notify_save, "/api/notify/test": api_notify_test, "/api/events/reset": api_events_reset}
+               "/api/ignore": api_ignore_save, "/api/thresholds": api_thresh_save, "/api/notify": api_notify_save, "/api/notify/test": api_notify_test, "/api/events/reset": api_events_reset}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1087,13 +1100,18 @@ canvas{width:100%;height:220px;display:block}.legend{display:flex;gap:14px;font-
 .tico.bad{background:var(--badbg);color:var(--bad)}.tico.ok{background:var(--okbg);color:var(--ok)}.tico.warn{background:var(--warnbg);color:var(--warn)}
 
 .dlayout{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) clamp(300px,21vw,420px);align-items:start}
-@media (max-width:1500px){.dlayout{grid-template-columns:1fr}.dside{display:grid;grid-template-columns:1fr 1fr;gap:18px}.dside .panel+.panel{margin-top:0}}
+@media (max-width:1700px){.dlayout{grid-template-columns:1fr}.dside{display:grid;grid-template-columns:1fr 1fr;gap:18px}.dside .panel+.panel{margin-top:0}}
 @media (max-width:900px){.dside{grid-template-columns:1fr}.dside .panel+.panel{margin-top:18px}}
 .dmain{container-type:inline-size;min-width:0}
 .upsgrid{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
-@container (max-width:1060px){.upsgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@container (max-width:800px){.upsgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:520px){.upsgrid{grid-template-columns:1fr}}
+/* Sutun sayisi JS'te (fitGrid): UPS sayisina ve genislige gore en az satir, satirlar dengeli (9 UPS -> 5+4). */
+.upsgrid.dense .ubody{grid-template-columns:100px 1fr;gap:6px}.upsgrid.dense .gauge,.upsgrid.dense .gauge svg{width:100px;height:85px}
+.upsgrid.dense .gauge .gv{top:29px;font-size:21px}.upsgrid.dense .gauge .gl{top:53px;font-size:9.5px}.upsgrid.dense .bicon{width:38px}
+.upsgrid.dense .bval{font-size:17px}.upsgrid.dense .ups{padding:12px 12px 10px}.upsgrid.dense .umet{gap:4px}.upsgrid.dense .umet b{font-size:12px}
+.upsgrid.dense .umet div{font-size:9.5px;letter-spacing:.3px}.upsgrid.dense .uh .nm{font-size:14px}.upsgrid.dense .ph{grid-template-columns:18px 1fr 36px;gap:6px}
+.upsgrid.dense .uh .pill{padding:3px 8px 3px 6px;font-size:11px}
+@media (max-height:800px) and (min-width:901px){.upsgrid .phases,.upsgrid .uh .sub{display:none}.upsgrid .ubody{margin:4px 0 0}.upsgrid .umet{margin-top:6px;padding-top:6px}}
+@media (max-height:640px) and (min-width:901px){.upsgrid .umet{display:none}}
 .ups{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px 16px 12px;cursor:pointer;position:relative;box-shadow:var(--shadow);transition:transform .15s ease,border-color .15s ease;overflow:hidden}
 .ups:hover{transform:translateY(-2px);border-color:var(--line2)}
 .ups::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--st,var(--dim2))}
@@ -1122,10 +1140,10 @@ canvas{width:100%;height:220px;display:block}.legend{display:flex;gap:14px;font-
 .spark{height:38px;margin:10px -4px 0;display:block;width:calc(100% + 8px)}
 .ufoot{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;min-height:18px;color:var(--dim)}
 .ufoot svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 14px}
-.ufoot.bad{color:var(--bad);font-weight:600}.ufoot.ok{color:var(--ok)}.ufoot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufoot.bad{color:var(--bad);font-weight:600}.ufoot.warn{color:var(--warn);font-weight:600}.ufoot.ok{color:var(--ok)}.ufoot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .down{display:flex;flex-direction:column;align-items:center;justify-content:center;height:196px;gap:8px;color:var(--dim);text-align:center;font-size:12.5px}
 .down svg{width:40px;height:40px;stroke:var(--bad);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.down b{color:var(--bad);font-size:14px}
+.down b{color:var(--bad);font-size:14px}.down{max-width:100%;overflow:hidden}.uh .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skel{height:196px;border-radius:12px;background:linear-gradient(90deg,var(--panel2) 25%,var(--line) 50%,var(--panel2) 75%);background-size:200% 100%;animation:sk 1.4s infinite linear;opacity:.5;margin-top:10px}
 @keyframes sk{to{background-position:-200% 0}}
 
@@ -1135,7 +1153,13 @@ canvas{width:100%;height:220px;display:block}.legend{display:flex;gap:14px;font-
 .alist{max-height:340px;overflow:auto}.aitem{display:flex;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);align-items:flex-start}.aitem:last-child{border-bottom:0}
 .aitem .ai{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:0 0 28px;background:var(--badbg);color:var(--bad)}
 .aitem .ai svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.aitem .ai.ok{background:var(--okbg);color:var(--ok)}.aitem .ai.info{background:var(--acc2);color:var(--acc)}
+.aitem .ai.warn{background:var(--warnbg);color:var(--warn)}.chip.warn{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.aitem .ign{margin:0 0 0 8px;font-size:11.5px;color:var(--dim);white-space:nowrap;padding-top:2px}.aitem .ign:hover{color:var(--acc)}
+.sndt{display:grid;gap:8px;margin-top:6px}.sndr{display:grid;grid-template-columns:minmax(0,1fr) 210px 38px;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.sndr b{font-size:13px}.sndr small{display:block;color:var(--dim);font-size:11.5px;margin-top:1px}.sndr select{margin:0}.sndr button.b{margin:0;padding:7px 0}
+.sndr i.sv{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.thg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.thg label{margin-top:8px}
+@media (max-width:600px){.sndr{grid-template-columns:1fr 38px}.sndr>div:first-child{grid-column:1/-1}.thg{grid-template-columns:1fr}}.aitem .ai.info{background:var(--acc2);color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chip{font-size:11px;line-height:1.3;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);cursor:pointer;white-space:nowrap}
 .chip:hover{border-color:var(--acc)}.chip.ser{background:var(--serbg);color:var(--ser);border-color:transparent}.chip.bad{background:var(--badbg);color:var(--bad);border-color:transparent}
 .agrp .cnt{margin-left:auto;font-size:11px;color:var(--dim);white-space:nowrap;padding-top:2px}.aitem .ai.ser{background:var(--serbg);color:var(--ser)}
@@ -1256,13 +1280,35 @@ input[type=range]{padding:0;accent-color:var(--acc)}
    <h2>Sesli uyarı</h2>
    <p class="sub">Yeni bir alarm geldiğinde veya bir cihaz cevap vermeyi kestiğinde bu bilgisayarda siren çalar. Üst çubuktaki <b>Sesi sustur</b> ile susturulur; sonra yeni bir alarm gelirse tekrar çalar. Arayüz bir tarayıcı sekmesinde açık olmalıdır (Mac ve Windows'ta aynı çalışır). Yok sayılan alarmlar ses çıkarmaz.</p>
    <label class="sw"><input type="checkbox" id="snOn"><i></i><span>Sesli uyarı açık</span></label>
-   <label class="sw"><input type="checkbox" id="snClear"><i></i><span>Alarm bitince kısa bir bildirim sesi<small>Düzelen alarm ve geri gelen iletişim için tek, yumuşak ses</small></span></label>
-   <label>Uyarı sesi</label><select id="snType"><option value="file">Kendi ses dosyam (MP3)</option><option value="raid">Siren (hava saldırısı / sivil savunma, ~11 sn)</option><option value="beep">Kısa ikili bip (~2 sn)</option></select>
+   <label>Hangi durumda hangi ses <span class="muted">(▶ ile dinleyin)</span></label>
+   <div class="sndt">
+    <div class="sndr"><div><b><i class="sv" style="background:var(--bad)"></i>Kritik</b><small>Aküde, şebeke yok, bypass, çıkış kapalı, cihaz cevap vermiyor</small></div><select id="snT3" data-sev="3"></select><button class="b" data-try="3" title="Dinle">▶</button></div>
+    <div class="sndr"><div><b><i class="sv" style="background:var(--ser)"></i>Diğer alarmlar</b><small>Kartın bildirdiği öteki alarmlar</small></div><select id="snT2" data-sev="2"></select><button class="b" data-try="2" title="Dinle">▶</button></div>
+    <div class="sndr"><div><b><i class="sv" style="background:var(--warn)"></i>Eşik uyarıları</b><small>Yük, akü, kalan süre, sıcaklık, gerilim sınırları</small></div><select id="snT1" data-sev="1"></select><button class="b" data-try="1" title="Dinle">▶</button></div>
+    <div class="sndr"><div><b><i class="sv" style="background:var(--ok)"></i>Alarm bitince</b><small>Bütün alarmlar bitince bir kez</small></div><select id="snT0" data-sev="0"></select><button class="b" data-try="0" title="Dinle">▶</button></div>
+   </div>
+   <p class="sub" style="margin:8px 0 0">Aynı anda birkaç türden alarm varsa en önemlisinin sesi çalar. Eşik uyarısındaki bir cihaz sonra aküye geçerse kritik ses yeniden çalar.</p>
    <div id="snFileBox" class="nst" style="flex-wrap:wrap"><span id="snFileInfo" class="muted">Dosya yok.</span>
     <label class="b" style="margin:0 0 0 auto;display:inline-block;cursor:pointer;color:var(--txt);font-size:13px">Dosya seç…<input type="file" id="snFile" accept=".mp3,.wav,.ogg,.m4a,audio/*" style="display:none"></label></div>
    <div class="row"><div><label>Susturulana kadar tekrar</label><select id="snRep"><option value="0">Tekrar etme (bir kez çal)</option><option value="15">15 saniyede bir</option><option value="30">30 saniyede bir</option><option value="60">Dakikada bir</option><option value="300">5 dakikada bir</option></select></div>
     <div><label>Ses düzeyi <span id="snVolT"></span></label><input type="range" id="snVol" min="5" max="100" step="5" style="margin-top:8px"></div></div>
-   <button class="b pri" id="snTest">Sesi dene</button><button class="b" id="snStop">Durdur</button>
+   <button class="b pri" id="snTest">Kritik sesi dene</button><button class="b" id="snStop">Durdur</button><button class="b" id="snDef">Varsayılan seslere dön</button>
+  </div>
+  <div class="card">
+   <h2>Eşik alarmları</h2>
+   <p class="sub">UPS ölçümleri bu sınırları geçince alarm üretilir: ekranda sarı görünür, kendi sesi çalar, alarm geçmişine ve e-postaya yazılır. <b>0</b> yazılan eşik kapalıdır. Değer sınırı en az <b>bekleme süresi</b> kadar aşmalı; sınırın biraz iyi tarafına dönünce alarm biter (sınırda gidip gelen değer sürekli alarm üretmesin). Ayarlar <span class="mono" id="thFile">esikler.json</span> dosyasına kaydedilir.</p>
+   <label class="sw"><input type="checkbox" id="thOn"><i></i><span>Eşik alarmları açık</span></label>
+   <div class="thg">
+    <div><label>Yük üst sınırı (%)<small class="muted"> · en yüklü faz</small></label><input id="th_load_high" type="number" min="0" max="150" step="1"></div>
+    <div><label>Akü doluluğu alt sınırı (%)</label><input id="th_charge_low" type="number" min="0" max="100" step="1"></div>
+    <div><label>Kalan akü süresi alt sınırı (dk)</label><input id="th_runtime_low" type="number" min="0" max="600" step="1"></div>
+    <div><label>Akü sıcaklığı üst sınırı (°C)</label><input id="th_batt_temp_high" type="number" min="0" max="80" step="1"></div>
+    <div><label>Çıkış gerilimi sapması (%)<small class="muted"> · 230/400 V'a göre</small></label><input id="th_out_v_dev" type="number" min="0" max="50" step="1"></div>
+    <div><label>Giriş gerilimi sapması (%)<small class="muted"> · aküdeyken bakılmaz</small></label><input id="th_in_v_dev" type="number" min="0" max="50" step="1"></div>
+    <div><label>Bekleme süresi (sn)</label><input id="th_delay" type="number" min="0" max="3600" step="5"></div>
+   </div>
+   <button class="b pri" id="thSave">Kaydet</button><button class="b" id="thDef">Varsayılan değerler</button>
+   <div class="nst" id="thStat"><span class="muted">Değişiklik bir sonraki okumada geçerli olur.</span></div>
   </div>
   <div class="card">
    <h2>E-posta</h2>
@@ -1309,6 +1355,8 @@ input[type=range]{padding:0;accent-color:var(--acc)}
  <div class="panel" style="margin-top:18px"><h3>Yok sayılan alarmlar <span class="c" id="igFile"></span></h3>
   <div style="padding:14px 16px">
    <p class="muted" style="margin:0 0 10px;font-size:13px">Buradaki satırlardan birini adında içeren alarmlar ekranda, alarm sayısında ve geçmişte gösterilmez; cihazdan okunmaya devam eder. Her satıra bir alarm adı ya da adın bir parçası yazın. Aktif alarmlar listesindeki <b>Yok say</b> ile de eklenebilir.</p>
+   <div class="row" style="align-items:flex-end;margin-bottom:10px"><div style="flex:3"><label style="margin-top:0">Alarm seç <span class="muted">(şu an aktif olanlar ve geçmişte görülenler)</span></label><select id="igPick"><option value="">Alarm seçin…</option></select></div>
+    <div style="flex:0 0 auto"><button class="b pri" id="igAdd" style="margin:0" disabled>Yok saymaya ekle</button></div></div>
    <textarea id="igText" rows="4" placeholder="Teknik kontrol önerilir"></textarea>
    <button class="b pri" id="igSave">Kaydet</button><span class="muted" id="igMsg" style="margin-left:8px;font-size:13px"></span>
   </div>
@@ -1958,8 +2006,10 @@ function devState(d){
   const u=d.ups||{}, nA=(d.alarms||[]).length;
   if(u.mode==='battery')return {c:'ser',l:'Aküde',i:IC.batt};
   if(u.mode==='off')return {c:'bad',l:'Çıkış kapalı',i:IC.alert};
-  if(nA)return {c:'bad',l:nA+' alarm',i:IC.alert};
+  const nE=(d.alarms||[]).filter(a=>a.kind==='esik').length;
+  if(nA>nE)return {c:'bad',l:(nA-nE)+' alarm',i:IC.alert};
   if(u.mode==='bypass')return {c:'warn',l:'Bypass',i:IC.route};
+  if(nE)return {c:'warn',l:nE>1?nE+' eşik uyarısı':'Eşik uyarısı',i:IC.alert};
   return {c:'ok',l:'Normal',i:IC.ok};
 }
 const loadColor=v=>v==null?css('--line2'):v>=90?css('--bad'):v>=75?css('--warn'):css('--s1');
@@ -1986,7 +2036,7 @@ function spark(vals,id){ const v=(vals||[]).map(x=>x==null?null:Math.max(0,Math.
 function upsCard(d,i){ const st=devState(d), u=d.ups||{}, dev=d.device, inf=d.info||{};
   const model=u.model||inf.vendor||'';
   let body;
-  if(d.ok===false) body=`<div class="down">${IC.off}<b>Cevap yok</b><span>${esc(d.since_fail?d.since_fail+'\'dan beri':'')}</span><span class="mono" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.error||'')}">${esc(d.error||'')}</span></div>`;
+  if(d.ok===false) body=`<div class="down">${IC.off}<b>Cevap yok</b><span>${esc(d.since_fail?d.since_fail+'\'dan beri':'')}</span><span class="mono" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.error||'')}">${esc(d.error||'')}</span></div>`;
   else if(d.ok==null) body=`<div class="skel"></div>`;
   else { const ch=u.charge, phs=u.phases||[], phCols=[css('--s1'),css('--s2'),css('--s3')];
     const freq=u.out_freq!=null?u.out_freq:u.in_freq;
@@ -2000,7 +2050,7 @@ function upsCard(d,i){ const st=devState(d), u=d.ups||{}, dev=d.device, inf=d.in
      ${spark(d.spark,'sp'+i)}`; }
   const al=d.alarms||[];
   const foot=d.ok===false?'':d.ok==null?`<div class="ufoot">${esc(d.note||'Bağlanıyor…')}</div>`:
-    al.length?`<div class="ufoot bad">${IC.alert}<span title="${esc(al.map(a=>prettyAl(a.name)).join('\n'))}">${esc(prettyAl(al[0].name))}${al.length>1?' +'+(al.length-1):''}</span></div>`:
+    al.length?`<div class="ufoot ${al.every(a=>a.kind==='esik')?'warn':'bad'}">${IC.alert}<span title="${esc(al.map(a=>prettyAl(a.name)).join('\n'))}">${esc(prettyAl(al[0].name))}${al.length>1?' +'+(al.length-1):''}</span></div>`:
     `<div class="ufoot ok">${IC.ok}<span>Alarm yok</span><span class="muted" style="margin-left:auto">${esc(d.time||'')}</span></div>`;
   return `<div class="ups s-${st.c}" data-dev="${esc(dev.id)}"><div class="uh"><div><div class="nm">${esc(dev.name)}</div><div class="sub">${esc(dev.host)}${model?' · '+esc(model):''}${dev.location?' · '+esc(dev.location):''}</div></div>
    <span class="pill ${st.c}">${st.i}${esc(st.l)}</span></div>${body}${foot}</div>`}
@@ -2012,11 +2062,18 @@ function otherCard(d){ const st=devState(d), dev=d.device;
 function shortTime(t){ if(!t)return ''; const today=new Date().toISOString().slice(0,10); const [dd,tt]=String(t).split(' '); if(!tt)return t;
   return dd===new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)?tt.slice(0,5):dd.slice(8,10)+'.'+dd.slice(5,7)+' '+tt.slice(0,5)}
 function activeAlarms(ds){ const out=[]; ds.forEach(d=>{ if(d.ok===false)out.push({d,name:'İletişim yok',since:d.since_fail||'',down:true});
-  (d.alarms||[]).forEach(a=>out.push({d,name:a.name,key:a.key,since:a.since||''}))}); return out}
+  (d.alarms||[]).forEach(a=>out.push({d,name:a.name,key:a.key,kind:a.kind,since:a.since||''}))}); return out}
+// Onem: 3 kritik (aku/sebeke/bypass/iletisim), 2 diger alarm, 1 esik uyarisi
+const CRIT_WORDS=['akü','şebeke','bypass','baypas','çıkış kapalı','çıkış korumasız','on battery','utility','overload','aşırı yük','low battery','battery low','off sequence','inverter off','ups off'];
+function sevOf(a){ if(a.down)return 3; if(a.kind==='esik')return 1; const t=_fold(a.name||''); return CRIT_WORDS.some(w=>t.includes(w))?3:2}
+function ignBase(n){ let t=String(n).replace(/^Bitti: /,'').replace(/\s*\(×\d+\)\s*$/,'').replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'').replace(/\s*·\s*(kritik|uyarı|alarm)\s*$/,'');
+  const i=t.indexOf(':'); if(i>0&&/\d/.test(t.slice(i)))t=t.slice(0,i); return t.replace(/:\s*(EVET|evet)$/,'').trim()}
+function esikVal(g,d){ if(!g.esik)return ''; const a=(d.alarms||[]).find(x=>x.key===g.key); const m=a&&String(a.name).match(/:\s*([^(]+)/); return m?' · '+m[1].trim():''}
+function canIgnore(name){ return !/^İletişim/.test(name)&&!/^\d+ alarm bildiriliyor|^Kartta \d+ alarm/.test(name)}
 
 // ----- Alarm gruplama: ayni alarm birden cok cihazda ise tek satir (e-postadaki olay akisiyla ayni mantik) -----
 const _fold=t=>String(t).replace(/İ/g,'i').replace(/I/g,'ı').toLocaleLowerCase('tr-TR');
-const VALUE_LABELS=['son giriş arızası','aküde geçen süre','kalan süre','çıkış kaynağı','giriş kaynağı'];
+const VALUE_LABELS=['son giriş arızası','aküde geçen süre','kalan süre','çıkış kaynağı','giriş kaynağı','yük yüksek','akü doluluğu düşük','kalan akü süresi kısa','akü sıcaklığı yüksek','çıkış gerilimi sapması','giriş gerilimi sapması'];
 function akey(n){ let t=_fold(n).trim(); if(t.startsWith('bitti: '))t=t.slice(7);
   t=t.replace(/\s*\(×\d+\)/g,'').replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'');
   if(/^\d+ alarm bildiriliyor/.test(t))return 'alarm bildiriliyor'; if(t.startsWith('iletişim yok')||t.startsWith('iletişim geri geldi'))return '__iletisim__';
@@ -2025,8 +2082,8 @@ function prettyAl(n){ let t=String(n).replace(/^Bitti: /,''); const m=t.match(/^
   if(/^İletişim yok/.test(t))return 'İletişim yok'; return t.replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'').replace(/:\s*EVET$/,'').replace(/^(Aküde geçen süre|Kalan süre):.*$/,'$1')}
 const BATT_KEYS=['aküde çalışıyor','şebeke yok','çıkış kaynağı','aküde geçen süre'];
 function groupActive(acts){ const m=new Map(); acts.forEach(a=>{ const k=a.down?'__iletisim__':(a.key||akey(a.name)); let g=m.get(k);
-    if(!g){g={key:k,name:a.down?'İletişim yok':prettyAl(a.name),devs:[],down:a.down,batt:BATT_KEYS.includes(k)};m.set(k,g)} if(!g.devs.includes(a.d))g.devs.push(a.d)});
-  return [...m.values()].sort((a,b)=>(b.down-a.down)||(b.batt-a.batt)||(b.devs.length-a.devs.length)||a.name.localeCompare(b.name,'tr'))}
+    if(!g){g={key:k,name:a.down?'İletişim yok':prettyAl(a.name),raw:a.name,devs:[],down:a.down,batt:BATT_KEYS.includes(k),esik:a.kind==='esik',sev:sevOf(a)};m.set(k,g)} if(!g.devs.includes(a.d))g.devs.push(a.d)});
+  return [...m.values()].sort((a,b)=>(b.down-a.down)||(b.batt-a.batt)||(b.sev-a.sev)||(b.devs.length-a.devs.length)||a.name.localeCompare(b.name,'tr'))}
 const tsec=t=>{const d=new Date(String(t).replace(' ','T'));return isNaN(d)?0:d.getTime()/1000};
 function groupEvents(ev,win=120){ const out=[], open=new Map();
   ev.slice().reverse().forEach(e=>{ const k=e.level+'|'+(e.key||akey(e.text)), t=tsec(e.time); let g=open.get(k);
@@ -2038,6 +2095,13 @@ const devChips=(names,cls='',max=8)=>`<div class="chips">${names.slice(0,max).ma
 const fdur=s=>{s=Math.max(0,Math.round(s)); if(s<60)return s+' sn'; const m=Math.floor(s/60); if(m<60)return m+' dk'+(s%60?' '+(s%60)+' sn':''); return Math.floor(m/60)+' sa '+(m%60)+' dk'};
 function battSince(devs){ // aküye gecis zamani: her cihazin en son "aküde" alarm olayi, en erkeni
   let best=null; devs.forEach(d=>{ const e=(FS.events||[]).find(e=>e.device===d.device.name&&e.level==='alarm'&&BATT_KEYS.includes(e.key||akey(e.text))); if(e){const t=tsec(e.time); if(best==null||t<best)best=t} }); return best}
+
+function fitGrid(){ const g=$('#dUps'); if(!g||!g.clientWidth)return; const n=Math.max(1,g.children.length);
+  const gap=parseFloat(getComputedStyle(g).columnGap)||14, w=g.clientWidth, minW=window.innerWidth>=2200?270:212;
+  const maxCols=Math.max(1,Math.floor((w+gap)/(minW+gap))), rows=Math.ceil(n/maxCols), cols=Math.min(maxCols,Math.ceil(n/rows));
+  if(g.dataset.cols!==String(cols)){g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`; g.dataset.cols=cols}
+  g.classList.toggle('dense',(w-gap*(cols-1))/cols<262)}
+if(window.ResizeObserver)new ResizeObserver(()=>fitGrid()).observe(document.querySelector('#dUps')||document.body); window.addEventListener('resize',fitGrid);
 
 function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   const ups=ds.filter(d=>d.device.type==='ups'), oth=ds.filter(d=>d.device.type!=='ups');
@@ -2073,17 +2137,20 @@ function renderDash(){ if(!FS)return; const ds=FS.devices||[], run=FS.running;
   // kartlar
   if(run) $('#dUps').innerHTML=ups.map(upsCard).join('');
   else $('#dUps').innerHTML=saved.filter(d=>d.type==='ups').map(placeholderCard).join('')||`<div class="firstrun" style="grid-column:1/-1">${IC.shield.replace('<svg','<svg width="40" height="40" style="stroke:var(--acc);fill:none;stroke-width:1.6"')}<h2>Henüz izlenecek cihaz yok</h2><p>Sol menüden <b>Cihaz listesi ve tarama</b> bölümüne gidip ağı tarayın, UPS'leri listeye ekleyip kaydedin.</p><button class="b pri" data-go2="all">Cihaz listesine git</button></div>`;
+  fitGrid();
   $('#dOther').innerHTML=oth.length?`<h4>Diğer cihazlar</h4><div class="ogrid">${oth.map(otherCard).join('')}</div>`:'';
   $$('#t-dash [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
   $$('[data-go2]').forEach(b=>b.onclick=()=>show(b.dataset.go2));
   // alarmlar ve olaylar
   const grp=groupActive(acts);
   $('#dAlC').textContent=run?(acts.length?grp.length+' tür · '+(nAlDev+nDown)+' cihaz':'0'):'';
-  $('#dAl').innerHTML=!run?'<div class="empty">İzleme kapalı.</div>':acts.length?grp.map(g=>{ const c=g.down?'bad':g.batt?'ser':'';
-    return `<div class="aitem agrp"><div class="ai ${c}">${g.down?IC.off:g.batt?IC.batt:IC.alert}</div><div style="min-width:0;flex:1"><div style="display:flex;gap:8px"><div class="at">${esc(g.name)}</div><span class="cnt">${g.devs.length} cihaz</span></div>
-      <div class="chips">${g.devs.map(d=>`<span class="chip ${c}" data-dev="${esc(d.device.id)}" title="${esc(d.device.host)}">${esc(d.device.name)}</span>`).join('')}</div></div></div>`}).join(''):
+  $('#dAl').innerHTML=!run?'<div class="empty">İzleme kapalı.</div>':acts.length?grp.map(g=>{ const c=g.down?'bad':g.batt?'ser':g.esik?'warn':'';
+    const nm=g.esik?ignBase(g.name):g.name, val=d=>esikVal(g,d);
+    return `<div class="aitem agrp"><div class="ai ${c}">${g.down?IC.off:g.batt?IC.batt:IC.alert}</div><div style="min-width:0;flex:1"><div style="display:flex;gap:8px"><div class="at">${esc(nm)}</div><span class="cnt">${g.devs.length} cihaz</span>${canIgnore(g.raw||g.name)&&!g.down?`<button class="link ign" data-ign="${esc(g.raw||g.name)}" title="Bu alarmı yok say">Yok say</button>`:''}</div>
+      <div class="chips">${g.devs.map(d=>`<span class="chip ${c}" data-dev="${esc(d.device.id)}" title="${esc(d.device.host)}">${esc(d.device.name)}${esc(val(d))}</span>`).join('')}</div></div></div>`}).join(''):
     `<div class="empty">${IC.ok}Aktif alarm yok</div>`;
   $$('#dAl [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
+  $$('#dAl [data-ign]').forEach(b=>b.onclick=e=>{e.stopPropagation();ignoreAlarm(b.dataset.ign)});
   const ev=groupEvents((FS.events||[]).slice(0,300)).slice(0,30);
   $('#dEv').innerHTML=ev.length?ev.map(e=>`<div class="tli"><span class="tt">${esc(shortTime(e.time))}</span><span class="td ${esc(e.level)}"></span><span class="tx"><b>${e.level==='ok'?'Düzeldi: ':''}${esc(e.text)}</b><br><span class="n">${esc(devList(e.devs))}</span></span></div>`).join(''):'<div class="empty" style="padding:18px">Henüz olay yok.</div>';
   const nav=acts.length; $('#navAl').textContent=nav; $('#navAl').classList.toggle('on',run&&nav>0);
@@ -2176,11 +2243,22 @@ $('#alReset').onclick=async()=>{ if(!confirm('Alarm geçmişi sıfırlansın mı
   $('#alFile').textContent=r.archived?'Önceki kayıt arşivlendi: '+r.archived:'Sıfırlandı.'};
 async function loadIgnore(){ const r=await api('/api/ignore'); $('#igText').value=(r.items||[]).join('\n'); $('#igFile').textContent=r.file||''}
 $('#igSave').onclick=async()=>{ const r=await api('/api/ignore',{text:$('#igText').value}); $('#igText').value=(r.items||[]).join('\n'); $('#igMsg').textContent=r.ok?'Kaydedildi. Bir sonraki okumada geçerli olur.':(r.error||'Kaydedilemedi'); pollFleet()};
-async function ignoreAlarm(name){ const base=String(name).replace(/\s*\(×\d+\)\s*$/,'').replace(/\s*·\s*(kritik|uyarı|alarm)\s*$/,'').trim();
+async function ignoreAlarm(name){ const base=ignBase(name); if(!base)return;
   if(!confirm('"'+base+'" yok sayılsın mı?\n\nBu alarm artık ekranda ve alarm sayısında görünmez. İsterseniz sonra "Yok sayılan alarmlar" bölümünden geri alabilirsiniz.'))return;
-  const r=await api('/api/ignore',{add:base}); $('#igText').value=(r.items||[]).join('\n'); pollFleet()}
+  const r=await api('/api/ignore',{add:base}); $('#igText').value=(r.items||[]).join('\n'); $('#igMsg').textContent=r.ok?'"'+base+'" eklendi.':(r.error||'Eklenemedi'); pollFleet()}
+function fillIgPick(){ const sel=$('#igPick'); if(!sel||document.activeElement===sel||!FS)return;
+  const ig=$('#igText').value.split('\n').map(x=>_fold(x.trim())).filter(Boolean), isIg=n=>ig.some(w=>_fold(n).includes(w));
+  const act=new Set(), seen=new Map();
+  activeAlarms(FS.devices||[]).forEach(a=>{ if(a.down||!canIgnore(a.name))return; const b=ignBase(a.name); act.add(b); seen.set(_fold(b),b)});
+  (FS.events||[]).forEach(e=>{ if(e.level!=='alarm'||!canIgnore(e.text))return; const b=ignBase(e.text); if(b&&!seen.has(_fold(b)))seen.set(_fold(b),b)});
+  const items=[...seen.values()].filter(b=>!isIg(b)).sort((a,b)=>(act.has(b)-act.has(a))||a.localeCompare(b,'tr'));
+  const sig=items.join('|')+[...act].join('|'); if(sel.dataset.sig===sig)return; sel.dataset.sig=sig; const cur=sel.value;
+  sel.innerHTML='<option value="">Alarm seçin…</option>'+items.map(b=>`<option value="${esc(b)}">${act.has(b)?'● ':''}${esc(b)}${act.has(b)?' (şu an aktif)':''}</option>`).join('');
+  sel.value=items.includes(cur)?cur:''; $('#igAdd').disabled=!sel.value}
+$('#igPick').onchange=()=>{$('#igAdd').disabled=!$('#igPick').value};
+$('#igAdd').onclick=async()=>{ const v=$('#igPick').value; if(!v)return; await ignoreAlarm(v); $('#igPick').dataset.sig=''; fillIgPick()};
 loadArchives(); loadIgnore();
-function renderAlarms(){ if(!FS)return; const ds=FS.devices||[], acts=activeAlarms(ds), ev=AL_SRC&&AL_ARCH?AL_ARCH:(FS.events||[]);
+function renderAlarms(){ if(!FS)return; fillIgPick(); const ds=FS.devices||[], acts=activeAlarms(ds), ev=AL_SRC&&AL_ARCH?AL_ARCH:(FS.events||[]);
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   const evToday=ev.filter(e=>String(e.time).startsWith(today)), alToday=evToday.filter(e=>e.level==='alarm').length;
   const tile=(cls,ic,l,v,s)=>`<div class="tile ${cls}"><div class="tico ${cls}">${ic}</div><div><div class="tl">${l}</div><div class="tv">${v}</div><div class="ts">${s}</div></div></div>`;
@@ -2190,10 +2268,10 @@ function renderAlarms(){ if(!FS)return; const ds=FS.devices||[], acts=activeAlar
     tile('',IC.load,'Bugünkü olay',evToday.length,alToday+' yeni alarm');
   $('#alActC').textContent=acts.length+' kayıt';
   if(AL_VIEW==='grp'&&acts.length){ const grp=groupActive(acts);
-    $('#alAct').innerHTML=`<table><tr><th>Alarm</th><th>Cihazlar</th><th style="width:90px">Sayı</th><th></th></tr>${grp.map(g=>{const c=g.down?'bad':g.batt?'ser':'bad';
-      return `<tr><td class="alarm" style="color:var(--${c})"><b>${esc(g.name)}</b></td><td><div class="chips" style="margin:0">${g.devs.map(d=>`<span class="chip" data-dev="${esc(d.device.id)}">${esc(d.device.name)}</span>`).join('')}</div></td><td>${g.devs.length} cihaz</td><td style="text-align:right">${g.down?'':`<button class="link" data-ign="${esc(g.name)}">Yok say</button>`}</td></tr>`}).join('')}</table>`;
+    $('#alAct').innerHTML=`<table><tr><th>Alarm</th><th>Cihazlar</th><th style="width:90px">Sayı</th><th></th></tr>${grp.map(g=>{const c=g.down?'bad':g.batt?'ser':g.esik?'warn':'bad';
+      return `<tr><td class="alarm" style="color:var(--${c})"><b>${esc(g.esik?ignBase(g.name):g.name)}</b>${g.esik?' <span class="muted" style="font-weight:400">'+esc((String(g.name).match(/\((sınır[^)]*)\)/)||['',''])[1])+'</span>':''}</td><td><div class="chips" style="margin:0">${g.devs.map(d=>`<span class="chip" data-dev="${esc(d.device.id)}">${esc(d.device.name)}${esc(esikVal(g,d))}</span>`).join('')}</div></td><td>${g.devs.length} cihaz</td><td style="text-align:right">${g.down||!canIgnore(g.raw||g.name)?'':`<button class="link" data-ign="${esc(g.raw||g.name)}">Yok say</button>`}</td></tr>`}).join('')}</table>`;
   } else
-  $('#alAct').innerHTML=acts.length?`<table><tr><th>Cihaz</th><th>Tür</th><th>Alarm</th><th>Ne zamandır</th><th></th></tr>${acts.map(a=>`<tr data-dev="${esc(a.d.device.id)}" style="cursor:pointer"><td><b>${esc(a.d.device.name)}</b> <span class="muted mono">${esc(a.d.device.host)}</span></td><td>${esc((FS.type_names||{})[a.d.device.type]||'')}</td><td class="alarm">${esc(a.name)}</td><td>${esc(a.since||'-')}</td><td style="text-align:right">${a.down?'':`<button class="link" data-ign="${esc(a.name)}">Yok say</button>`}</td></tr>`).join('')}</table>`:`<div class="empty">${IC.ok}${FS.running?'Aktif alarm yok':'İzleme kapalı'}</div>`;
+  $('#alAct').innerHTML=acts.length?`<table><tr><th>Cihaz</th><th>Tür</th><th>Alarm</th><th>Ne zamandır</th><th></th></tr>${acts.map(a=>`<tr data-dev="${esc(a.d.device.id)}" style="cursor:pointer"><td><b>${esc(a.d.device.name)}</b> <span class="muted mono">${esc(a.d.device.host)}</span></td><td>${esc((FS.type_names||{})[a.d.device.type]||'')}</td><td class="alarm">${esc(a.name)}</td><td>${esc(a.since||'-')}</td><td style="text-align:right">${a.down||!canIgnore(a.name)?'':`<button class="link" data-ign="${esc(a.name)}">Yok say</button>`}</td></tr>`).join('')}</table>`:`<div class="empty">${IC.ok}${FS.running?'Aktif alarm yok':'İzleme kapalı'}</div>`;
   $$('#alAct [data-dev]').forEach(c=>c.onclick=()=>openDrawer(c.dataset.dev));
   $$('#alAct [data-ign]').forEach(b=>b.onclick=e=>{e.stopPropagation();ignoreAlarm(b.dataset.ign)});
   const sel=$('#alDev'), cur=sel.value, names=[...new Set(ev.map(e=>e.device))].sort();
@@ -2208,13 +2286,19 @@ function renderAlarms(){ if(!FS)return; const ds=FS.devices||[], acts=activeAlar
 // ======================================================================
 //  Sesli uyari
 // ======================================================================
-const SND={on:localStorage.getItem('snOn')!=='0', clear:localStorage.getItem('snClear')!=='0', rep:+(localStorage.getItem('snRep')??30), vol:+(localStorage.getItem('snVol')||70), type:localStorage.getItem('snType')||'raid'};
+const SND_DEF={3:'raid',2:'beep',1:'gong',0:'chime'};
+const SND_OPTS=[['raid','Siren (~11 sn)'],['beep','İkili bip (~2 sn)'],['triple','Hızlı üçlü bip (~1 sn)'],['gong','Gong, dıng-dong (~3 sn)'],['chime','Yumuşak iki nota (~1 sn)'],['file','Kendi ses dosyam (MP3)'],['none','Sessiz']];
+const SND={on:localStorage.getItem('snOn')!=='0', rep:+(localStorage.getItem('snRep')??30), vol:+(localStorage.getItem('snVol')||70), t:{}};
+[3,2,1,0].forEach(k=>{ SND.t[k]=localStorage.getItem('snT'+k)||SND_DEF[k] });
+if(!localStorage.getItem('snT3')&&localStorage.getItem('snType'))SND.t[3]=localStorage.getItem('snType');     // eski tek ses ayari
+if(!localStorage.getItem('snT0')&&localStorage.getItem('snClear')==='0')SND.t[0]='none';
+const usesFile=()=>Object.values(SND.t).includes('file');
 let ACX=null, SEEN=null, RINGING=false, LAST_RING=0, RING_TIMER=null;
 let MASTER=null;
 function master(a){ if(!MASTER){MASTER=a.createGain();MASTER.connect(a.destination)} return MASTER}
 function stopSound(){ if(MASTER){try{MASTER.disconnect()}catch(e){} MASTER=null} }
 function actx(){ if(!ACX){const C=window.AudioContext||window.webkitAudioContext; if(C)ACX=new C()} return ACX}
-function unlockAudio(){ const a=actx(); if(a&&a.state==='suspended')a.resume(); if(SND.type==='file'&&!SND_BUF)loadSoundFile(); setTimeout(updMute,100)}
+function unlockAudio(){ const a=actx(); if(a&&a.state==='suspended')a.resume(); if(usesFile()&&!SND_BUF)loadSoundFile(); setTimeout(updMute,100)}
 document.addEventListener('pointerdown',unlockAudio); document.addEventListener('keydown',unlockAudio);
 function tone(a,f,t0,d,type,g){ const o=a.createOscillator(), v=a.createGain(); o.type=type; o.frequency.setValueAtTime(f,t0);
   v.gain.setValueAtTime(0.0001,t0); v.gain.exponentialRampToValueAtTime(g,t0+0.02); v.gain.setValueAtTime(g,t0+d-0.05); v.gain.exponentialRampToValueAtTime(0.0001,t0+d);
@@ -2236,39 +2320,72 @@ let SND_BUF=null, SND_BUF_V=0;
 async function loadSoundFile(){ const a=actx(); if(!a){SND_BUF=null;return}
   try{ const r=await fetch('/alarm-sesi?v='+(++SND_BUF_V)); if(!r.ok){SND_BUF=null;return} SND_BUF=await a.decodeAudioData(await r.arrayBuffer()) }catch(e){SND_BUF=null} }
 function playFile(a,g,t){ const src=a.createBufferSource(), v=a.createGain(); src.buffer=SND_BUF; v.gain.value=g*3; src.connect(v); v.connect(master(a)); src.start(t)}
-function siren(){ const a=actx(); if(!a||a.state!=='running')return false; const g=0.3*SND.vol/100, t=a.currentTime+0.05;
-  if(SND.type==='file'&&SND_BUF)playFile(a,g,t); else if(SND.type==='beep')beep(a,g,t); else airRaid(a,g,t); return true}
+function triple(a,g,t){ for(let r=0;r<2;r++)for(let i=0;i<3;i++){tone(a,2100,t+r*0.55+i*0.13,0.1,'square',g*0.4);tone(a,1050,t+r*0.55+i*0.13,0.1,'sine',g*0.3)} }
+function gong(a,g,t){ [[659,0],[523,0.75],[659,1.6],[523,2.35]].forEach(([f,d])=>{ [1,2.01,3.02].forEach((m,j)=>{ const o=a.createOscillator(), v=a.createGain(); o.type='sine'; o.frequency.value=f*m;
+    v.gain.setValueAtTime(0.0001,t+d); v.gain.exponentialRampToValueAtTime(g*[0.7,0.25,0.1][j],t+d+0.015); v.gain.exponentialRampToValueAtTime(0.0001,t+d+1.4);
+    o.connect(v); v.connect(master(a)); o.start(t+d); o.stop(t+d+1.45)})})}
+function chimeT(a,g,t){ tone(a,880,t,0.35,'sine',g*0.7); tone(a,1318,t+0.18,0.5,'sine',g*0.7)}
+function playType(type,g){ const a=actx(); if(!a||a.state!=='running')return false; if(!type||type==='none')return true; const t=a.currentTime+0.05;
+  if(type==='file'){ if(SND_BUF)playFile(a,g,t); else airRaid(a,g,t) }
+  else if(type==='beep')beep(a,g,t); else if(type==='triple')triple(a,g,t); else if(type==='gong')gong(a,g,t); else if(type==='chime')chimeT(a,g,t); else airRaid(a,g,t); return true}
+function siren(sev){ return playType(SND.t[sev==null?3:sev],0.3*SND.vol/100)}
 async function soundInfo(){ const r=await api('/api/sound/info');
   $('#snFileInfo').innerHTML=r.file?`<span style="color:var(--ok)">✔ ${esc(r.file)}</span> <span class="muted">(${(r.size/1048576).toFixed(1)} MB, program klasöründe)</span>`:'<span class="muted">Henüz ses dosyası yok. MP3 seçin; dosya program klasörüne <b>alarm_sesi.mp3</b> olarak kopyalanır.</span>';
-  $('#snFileBox').style.display=SND.type==='file'?'':'none'; if(r.file&&!SND_BUF)loadSoundFile()}
+  $('#snFileBox').style.display=usesFile()?'':'none'; if(r.file&&!SND_BUF)loadSoundFile()}
 $('#snFile').onchange=async()=>{ const f=$('#snFile').files[0]; if(!f)return; $('#snFileInfo').textContent='Yükleniyor…';
   const data=await new Promise((ok,no)=>{const rd=new FileReader(); rd.onload=()=>ok(String(rd.result).split(',')[1]); rd.onerror=no; rd.readAsDataURL(f)});
   const r=await api('/api/sound',{name:f.name,data}); if(!r.ok){$('#snFileInfo').innerHTML=`<span class="alarm">${esc(r.error)}</span>`;return}
   SND_BUF=null; await loadSoundFile(); soundInfo(); $('#snFile').value=''};
-function chime(){ const a=actx(); if(!a||a.state!=='running')return; const g=0.2*SND.vol/100, t=a.currentTime+0.05; tone(a,880,t,0.35,'sine',g); tone(a,1318,t+0.18,0.5,'sine',g)}
+function chime(){ playType(SND.t[0],0.3*SND.vol/100)}
 function updMute(){ const blocked=SND.on&&RINGING&&(!ACX||ACX.state!=='running'); $('#muteBtn').classList.toggle('on',RINGING&&!blocked); $('#unlockBtn').classList.toggle('on',blocked)}
-function ringAlarm(){ if(!SND.on||!RINGING)return; siren(); LAST_RING=Date.now(); clearTimeout(RING_TIMER);
+let CUR_SEV=3, RING_SEV=0;
+function ringAlarm(){ if(!SND.on||!RINGING||!CUR_SEV)return; siren(CUR_SEV); RING_SEV=CUR_SEV; LAST_RING=Date.now(); clearTimeout(RING_TIMER);
   if(SND.rep>0)RING_TIMER=setTimeout(()=>{ if(RINGING)ringAlarm() },SND.rep*1000); updMute()}
 // Ses: alarm KIMLIGI (key) degisince calar; "Aküde geçen süre: 87 sn" gibi deger degisimleri sayilmaz.
 // Yalnizca alarmsiz bir cihaz alarma gecince calar (sessize alindiktan sonra da). Alarmdaki bir cihaza
 // yeni alarm eklenmesi ya da 1 dk icinde gidip gelen alarm sireni bastan baslatmaz. Bitti sesi yalnizca butun alarmlar bitince bir kez calar.
 let SEEN_DEV=null;
+let SEV_DEV=new Map();
 function soundCheck(){ if(!FS)return; const acts=FS.running?activeAlarms(FS.devices||[]):[];
   const keys=new Set(acts.map(a=>a.d.device.id+'|'+(a.down?'__iletisim__':(a.key||a.name)))), devs=new Set(acts.map(a=>a.d.device.id));
-  if(SEEN===null){SEEN=keys; SEEN_DEV=new Map(); devs.forEach(k=>SEEN_DEV.set(k,Date.now())); if(keys.size){RINGING=true;ringAlarm()} updMute(); return}
-  const now=Date.now(), freshDev=[...devs].some(k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>60000), gone=[...SEEN].some(k=>!keys.has(k));
-  if(freshDev){ const was=RINGING; RINGING=true; if(!was||Date.now()-LAST_RING>20000)ringAlarm() }
-  else if(gone&&!keys.size&&SND.on&&SND.clear)chime();
-  if(!keys.size&&RINGING){RINGING=false;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,now)); updMute()}
-$('#muteBtn').onclick=()=>{RINGING=false;clearTimeout(RING_TIMER);stopSound();updMute()};
+  const sevNow=new Map(); acts.forEach(a=>{ const k=a.d.device.id, v=sevOf(a); if(!sevNow.has(k)||sevNow.get(k)<v)sevNow.set(k,v)});
+  CUR_SEV=Math.max(0,...sevNow.values()); const audible=v=>(SND.t[v]||'none')!=='none';
+  if(SEEN===null){ // sayfa yenilendi / program yeniden acildi: 15 dk icindeki son durumu hatirla, ayni alarmlar icin yeniden calma
+    let old=null; try{old=JSON.parse(localStorage.getItem('sesDurumu')||'null')}catch(e){}
+    const fresh=old&&Date.now()-old.t<15*60000;
+    SEEN=fresh?new Set(old.keys):new Set(); SEEN_DEV=new Map((fresh?old.devs:[]).map(k=>[k,Date.now()])); SEV_DEV=new Map(fresh?Object.entries(old.sev||{}):[]);
+    if(fresh&&old.ringing&&keys.size)RINGING=true; else if(!fresh&&keys.size){SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,Date.now())); SEV_DEV=new Map(sevNow); RINGING=audible(CUR_SEV); ringAlarm(); saveSes(); updMute(); return}
+    if(RINGING)ringAlarm() }
+  const now=Date.now(), isNew=k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>60000||sevNow.get(k)>(+SEV_DEV.get(k)||0);
+  const newDevs=[...devs].filter(isNew), gone=[...SEEN].some(k=>!keys.has(k)), newSev=Math.max(0,...newDevs.map(k=>sevNow.get(k)));
+  if(newDevs.length&&audible(newSev)){ const was=RINGING, up=newSev>(RING_SEV||0); RINGING=true; if(!was||up||Date.now()-LAST_RING>20000){RING_SEV=CUR_SEV;ringAlarm()} }
+  else if(gone&&!keys.size&&SND.on)chime();
+  if(!keys.size&&RINGING){RINGING=false;RING_SEV=0;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,now));
+  sevNow.forEach((v,k)=>SEV_DEV.set(k,v)); [...SEV_DEV.keys()].forEach(k=>{ if(!devs.has(k)&&now-(SEEN_DEV.get(k)||0)>60000)SEV_DEV.delete(k)}); saveSes(); updMute()}
+function saveSes(){ try{localStorage.setItem('sesDurumu',JSON.stringify({t:Date.now(),keys:[...SEEN],devs:[...SEEN_DEV.keys()].filter(k=>Date.now()-SEEN_DEV.get(k)<60000),sev:Object.fromEntries(SEV_DEV),ringing:RINGING}))}catch(e){} }
+$('#muteBtn').onclick=()=>{RINGING=false;RING_SEV=0;clearTimeout(RING_TIMER);stopSound();saveSes();updMute()};
 $('#unlockBtn').onclick=()=>{unlockAudio(); setTimeout(()=>{ if(RINGING)ringAlarm() },150)};
 
 // ----- Bildirimler sayfasi -----
-function setSnd(){ $('#snType').value=SND.type; $('#snOn').checked=SND.on; $('#snClear').checked=SND.clear; $('#snRep').value=String(SND.rep); $('#snVol').value=SND.vol; $('#snVolT').textContent='%'+SND.vol}
-function saveSnd(){ SND.on=$('#snOn').checked; SND.clear=$('#snClear').checked; SND.rep=+$('#snRep').value; SND.vol=+$('#snVol').value; SND.type=$('#snType').value; localStorage.setItem('snType',SND.type); $('#snFileBox').style.display=SND.type==='file'?'':'none'; if(SND.type==='file'&&!SND_BUF)loadSoundFile();
-  localStorage.setItem('snOn',SND.on?'1':'0'); localStorage.setItem('snClear',SND.clear?'1':'0'); localStorage.setItem('snRep',SND.rep); localStorage.setItem('snVol',SND.vol); setSnd(); updMute()}
-['#snOn','#snClear','#snRep','#snVol','#snType'].forEach(s=>$(s).onchange=saveSnd); $('#snVol').oninput=saveSnd;
-$('#snTest').onclick=()=>{unlockAudio(); stopSound(); setTimeout(()=>{ if(!siren())alert('Tarayıcı sesi başlatamadı. Bilgisayarın sesinin açık olduğundan emin olun.') },150)};
+$$('.sndr select').forEach(s=>s.innerHTML=SND_OPTS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join(''));
+function setSnd(){ [3,2,1,0].forEach(k=>$('#snT'+k).value=SND.t[k]); $('#snOn').checked=SND.on; $('#snRep').value=String(SND.rep); $('#snVol').value=SND.vol; $('#snVolT').textContent='%'+SND.vol}
+function saveSnd(){ SND.on=$('#snOn').checked; SND.rep=+$('#snRep').value; SND.vol=+$('#snVol').value;
+  [3,2,1,0].forEach(k=>{SND.t[k]=$('#snT'+k).value; localStorage.setItem('snT'+k,SND.t[k])});
+  $('#snFileBox').style.display=usesFile()?'':'none'; if(usesFile()&&!SND_BUF)loadSoundFile();
+  localStorage.setItem('snOn',SND.on?'1':'0'); localStorage.setItem('snRep',SND.rep); localStorage.setItem('snVol',SND.vol); setSnd(); updMute()}
+['#snOn','#snRep','#snVol','#snT3','#snT2','#snT1','#snT0'].forEach(s=>$(s).onchange=saveSnd); $('#snVol').oninput=saveSnd;
+const trySound=k=>{unlockAudio(); stopSound(); setTimeout(()=>{ if(!siren(k))alert('Tarayıcı sesi başlatamadı. Bilgisayarın sesinin açık olduğundan emin olun.') },150)};
+$('#snTest').onclick=()=>trySound(3); $$('[data-try]').forEach(b=>b.onclick=()=>trySound(+b.dataset.try));
+$('#snDef').onclick=()=>{ [3,2,1,0].forEach(k=>$('#snT'+k).value=SND_DEF[k]); saveSnd()};
+// ----- Esik alarmlari -----
+const TH_KEYS=['load_high','charge_low','runtime_low','batt_temp_high','out_v_dev','in_v_dev','delay']; let TH_DEF={};
+function thFill(c){ $('#thOn').checked=!!c.enabled; TH_KEYS.forEach(k=>$('#th_'+k).value=c[k]??0)}
+async function loadThresh(){ const r=await api('/api/thresholds'); if(!r.ok)return; TH_DEF=r.defaults||{}; thFill(r.cfg); $('#thFile').textContent=r.file||'esikler.json'}
+$('#thSave').onclick=async()=>{ const cfg={enabled:$('#thOn').checked}; TH_KEYS.forEach(k=>cfg[k]=+$('#th_'+k).value||0);
+  const r=await api('/api/thresholds',{cfg}); $('#thStat').innerHTML=r.ok?'<span style="color:var(--ok)">✔ Kaydedildi. Bir sonraki okumada geçerli olur.</span>':`<span class="alarm">${esc(r.error||'Kaydedilemedi')}</span>`; if(r.ok)thFill(r.cfg)};
+$('#thDef').onclick=()=>{ thFill(TH_DEF); $('#thStat').innerHTML='<span class="muted">Varsayılan değerler yazıldı; uygulamak için Kaydet\'e basın.</span>'};
+$('#thOn').onchange=()=>$('#thSave').onclick();
+loadThresh();
 $('#snStop').onclick=()=>stopSound();
 setSnd(); soundInfo();
 function emCfg(){ return {email_enabled:$('#emOn').checked,smtp_host:$('#emHost').value.trim(),smtp_port:+$('#emPort').value||587,security:$('#emSec').value,

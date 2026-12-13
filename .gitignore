@@ -29,3 +29,6 @@ __pycache__/
 *.textClipping
 walk_*.txt
 *.csv
+
+# Esik alarmi ayarlari (sahaya ozel)
+esikler.json

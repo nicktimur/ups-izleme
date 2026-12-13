@@ -234,6 +234,7 @@ def _explain(e):
 
 LEVEL_TXT = {"alarm": "ALARM", "ok": "DÜZELDİ", "info": "BİLGİ"}
 COMM_KEY = "__iletisim__"
+RETRY_SECONDS, RETRY_TIMES = 60, 30          # gonderilemeyen e-posta: 30 dk boyunca dakikada bir tekrar
 
 # Renkler arayuzun acik temasiyla ayni (durum renkleri: iyi / uyari / ciddi / kritik)
 C = {"ok": "#0a8f1f", "okbg": "#e6f4ea", "bad": "#d33a3b", "badbg": "#fdecec", "warn": "#a86b00", "warnbg": "#fff4d6",
@@ -248,6 +249,7 @@ STATE = {   # durum: (etiket, yazi rengi, zemin, cubuk rengi, oncelik)
     "normal": ("Normal", C["ok"], C["okbg"], "#9fd8a9", 1),
     "unknown": ("Bilinmiyor", C["dim"], C["track"], "#d0d5dd", 0),
 }
+_MAINS_WORDS = ("şebeke", "giriş hatalı", "giriş arızası", "utility", "input", "normal ac")
 _BATT_WORDS = ("aküde çalışıyor", "şebeke yok", "çıkış kaynağı", "aküde geçen süre", "on battery", "aküden besleniyor")
 
 
@@ -361,6 +363,53 @@ class Notifier:
                 self.thread = threading.Thread(target=self.run, daemon=True)
                 self.thread.start()
 
+    # --- kapat-ac: suren olay diske yazilir, acilista geri yuklenir -----------------
+    def _dump(self):
+        if not getattr(self, "persist_path", None) or self.manual:
+            return
+        inc = self.inc
+        try:
+            if inc is None:
+                if os.path.exists(self.persist_path):
+                    os.remove(self.persist_path)
+                return
+            data = dict(inc, seen=[list(k) for k in inc["seen"]], fresh=[list(k) for k in inc["fresh"]],
+                        events=inc["events"][-400:], active=[[k[0], k[1], v] for k, v in self.active.items()],
+                        saved=time.time())
+            tmp = self.persist_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False)
+            os.replace(tmp, self.persist_path)
+        except (OSError, TypeError, ValueError):
+            pass
+
+    def restore(self, path, max_age=6 * 3600):
+        """Program yeniden acildiginda yarim kalan olayi geri yukler: bitince 'normale dondu' ozeti yine gelir,
+        olay basladi e-postasi ikinci kez gitmez."""
+        self.persist_path = path
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            return False
+        if time.time() - float(d.get("saved", 0)) > max_age:
+            return False
+        with self.lock:
+            if self.inc is not None:
+                return False
+            active = d.pop("active", [])
+            d.pop("saved", None)
+            d["seen"] = {tuple(k) for k in d.get("seen", [])}
+            d["fresh"] = [tuple(k) for k in d.get("fresh", [])]
+            self.inc = d
+            self.active = {(a[0], a[1]): a[2] for a in active}
+            self.inc["restored"] = time.time()
+            if not self.manual and not (self.thread and self.thread.is_alive()):
+                self.thread = threading.Thread(target=self.run, daemon=True)
+                self.thread.start()
+        log_line("Yarım kalan olay geri yüklendi (%d aktif alarm)" % len(self.active))
+        return True
+
     def _new_inc(self, now):
         return {"start": now, "events": [], "seen": set(), "fresh": [], "names": {}, "hosts": {}, "sent": 0,
                 "last_mail": None, "clear_since": None, "devs": {}, "order": [], "end": None, "peak": {}}
@@ -384,6 +433,12 @@ class Notifier:
     def _sample(self, now):
         inc = self.inc
         devs = self._devices()
+        # Guvenlik agi: cihaz cevap veriyor ve alarmi yoksa ona ait "aktif" kayitlari dusur (kapat-ac sonrasi
+        # ya da kacirilmis bir "Bitti" olayi yuzunden olay sonsuza kadar acik kalmasin).
+        for d in devs:
+            if d.get("ok") is True:
+                for k in [k for k in self.active if k[0] == d["name"] and (k[1] == COMM_KEY or not d.get("alarms"))]:
+                    self.active.pop(k, None)
         act = {}
         for (dname, key) in self.active:
             act.setdefault(dname, set()).add(key)
@@ -460,6 +515,11 @@ class Notifier:
                     if mail == "end" and not cfg.get("on_clear", True):
                         mail = None
             done = inc["end"] is not None
+            if mail or done or now - inc.get("_dumped", 0) >= 30:
+                inc["_dumped"] = now
+                dump = True
+            else:
+                dump = False
             if mail:
                 subject, text, htm = compose(mail, inc, now, cfg)
                 n = len(inc["events"])
@@ -468,18 +528,25 @@ class Notifier:
                 inc["fresh"] = []
             if done:
                 self.inc = None
+            if dump:
+                self._dump()
         if mail:
             self._send(cfg, subject, text, htm, n)
         return not done
 
-    def _send(self, cfg, subject, text, htm, n):
+    def _send(self, cfg, subject, text, htm, n, tries=0):
         try:
             self.sender(cfg, subject, text, html_body=htm)
             self.set_last(True, None, n)
-            log_line("GÖNDERİLDİ  %s -> %s" % (subject, ", ".join(cfg.get("recipients") or [])))
+            log_line("GÖNDERİLDİ  %s -> %s%s" % (subject, ", ".join(cfg.get("recipients") or []),
+                                                  " (%d. denemede)" % (tries + 1) if tries else ""))
         except Exception as ex:
             self.set_last(False, explain(ex), n)
             log_line("HATA  %s  (%s)" % (explain(ex), subject))
+            if not self.manual and tries < RETRY_TIMES:      # kesintide modem/internet gidip gelebilir
+                t = threading.Timer(RETRY_SECONDS, self._send, (cfg, subject, text, htm, n, tries + 1))
+                t.daemon = True
+                t.start()
 
     def set_last(self, ok, err, n):
         with self.lock:
@@ -501,7 +568,13 @@ def _headline(rows, nups):
     for r in rows:
         cnt[r["now"]["state"]] = cnt.get(r["now"]["state"], 0) + 1
     nb, nd, ny, na, no = (cnt.get(x, 0) for x in ("battery", "down", "bypass", "alarm", "off"))
+    if rows and nd == len(rows) and len(rows) > 1:
+        return "Hiçbir cihaza ulaşılamıyor: izleme bilgisayarının ağ bağlantısını kontrol edin", "down"
     if nb:
+        mains = [r for r in rows if r["now"]["state"] == "battery" and any(
+            w in _fold(a) for a in r["now"]["alarms"] for w in _MAINS_WORDS)]
+        if not mains:
+            return ("%d UPS aküde, şebeke arızası bildirilmedi (akü testi olabilir)" % nb), "battery"
         return ("Şebeke kesintisi: %d/%d UPS aküde" % (nb, nups) if nups else "%d UPS aküde" % nb), "battery"
     if no:
         return "%d UPS çıkışı kapalı" % no, "off"

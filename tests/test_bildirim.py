@@ -54,14 +54,16 @@ import email, email.policy
 NOW = [1000000.0]
 N = bildirim.Notifier(clock=lambda: NOW[0]); N.manual = True
 STATE = {"UPS-1": "normal", "UPS-2": "normal"}
+ALM = {"UPS-1": [], "UPS-2": []}
 N.state_fn = lambda: [{"name": n, "type": "ups", "host": "", "ok": True, "error": None, "mode": m, "charge": 99,
-                       "runtime": 100, "load": 3, "alarms": []} for n, m in STATE.items()]
+                       "runtime": 100, "load": 3, "alarms": list(ALM[n])} for n, m in STATE.items()]
 def tick(sec):
     for _ in range(sec):
         NOW[0] += 1
         N.step()
 base = len(MAILS)
 STATE.update({"UPS-1": "battery", "UPS-2": "battery"})
+ALM.update({"UPS-1": ["Aküde çalışıyor", "Şebeke yok"], "UPS-2": ["Aküde çalışıyor", "Şebeke yok"]})
 for d in ("UPS-1", "UPS-2"):
     N.add({"time": "t", "level": "alarm", "device": d, "host": "", "text": "Aküde çalışıyor", "key": "aküde çalışıyor"})
     N.add({"time": "t", "level": "alarm", "device": d, "host": "", "text": "Aküde geçen süre: 5 sn", "key": "aküde geçen süre"})
@@ -78,6 +80,7 @@ N.add({"time": "t", "level": "alarm", "device": "UPS-1", "host": "", "text": "Ak
 tick(120)
 check(len(MAILS) == base + 1, "deger degisimi yeni e-posta uretmiyor")
 STATE.update({"UPS-1": "normal", "UPS-2": "normal"})
+ALM.update({"UPS-1": [], "UPS-2": []})
 for d in ("UPS-1", "UPS-2"):
     for k in ("aküde çalışıyor", "aküde geçen süre"):
         N.add({"time": "t", "level": "ok", "device": d, "host": "", "text": "Bitti: " + k, "key": k})
@@ -89,8 +92,10 @@ m = email.message_from_string(MAILS[-1], policy=email.policy.default)
 check("Normale döndü" in m["Subject"] and "Zaman çizelgesi" in m.get_body(("html",)).get_content(), "ozet: " + m["Subject"])
 check(N.inc is None and not N.active, "olay kapandi")
 # kisa, kendiliginden gecen alarm: tek e-posta
+ALM["UPS-2"] = ["Fan arızası"]
 N.add({"time": "t", "level": "alarm", "device": "UPS-2", "host": "", "text": "Fan arızası", "key": "fan arızası"})
 tick(2)
+ALM["UPS-2"] = []
 N.add({"time": "t", "level": "ok", "device": "UPS-2", "host": "", "text": "Bitti: Fan arızası", "key": "fan arızası"})
 tick(20)
 check(len(MAILS) == base + 3 and "Kısa süreli" in email.message_from_string(MAILS[-1], policy=email.policy.default)["Subject"], "kisa alarm tek e-posta")
@@ -126,4 +131,67 @@ check(fleet.alarm_key("3 alarm bildiriliyor — x") == fleet.alarm_key("2 alarm 
 check(fleet.alarm_key("Fan 1 arızası") != fleet.alarm_key("Fan 2 arızası"), "farkli alarmlar ayri kalir")
 m = fleet.merge_alarms([{"name": "Aküde çalışıyor"}], [fleet.flag_alarm("Aküde çalışıyor", "EVET"), fleet.flag_alarm("Şebeke yok", "EVET")])
 check([a["name"] for a in m] == ["Aküde çalışıyor", "Şebeke yok"], "iki kaynaktan gelen ayni alarm bir kez")
+w = fleet.Worker({"id": "x", "name": "UPS-X", "type": "ups", "host": "127.0.0.1", "protocol": "snmp"}, 10)
+evs = []; w.on_event = lambda wk, lvl, txt, key=None: evs.append(txt)
+w.good(alarms=[]); w.fail("zaman aşımı"); w.fail("zaman aşımı")
+check(w.state["ok"] is True and not evs, "iki cevapsiz okuma alarm degil")
+w.fail("zaman aşımı")
+check(w.state["ok"] is False and evs and evs[-1].startswith("İletişim yok"), "ucuncu cevapsiz okuma 'İletişim yok'")
+w.good(alarms=[]); check(evs[-1] == "İletişim geri geldi", "iletisim geri geldi")
+log2 = "2026/12/13 12:20:00\nDate, Time ,Description\n2026/12/13,12:00:00,Output not protected\n2026/12/13,12:10:00,Output on battery\n"
+check("Çıkış korumasız" in [a["name"] for a in g.active_from_event_log(log2)], "'Output on battery' korumasiz alarmini kapatmiyor")
+rows = [{"now": {"state": "battery", "alarms": ["Aküde çalışıyor"]}, "type": "ups"}]
+check("akü testi" in bildirim._headline(rows, 1)[0], "sebeke arizasi yoksa aku testi ihtimali")
+rows = [{"now": {"state": "down", "alarms": []}, "type": "ups"}] * 3
+check("Hiçbir cihaza" in bildirim._headline(rows, 3)[0], "hicbir cihaza ulasilamiyor basligi")
+# --- Kapat-ac: suren olay ve alarm durumu diskten geri yukleniyor ---
+import tempfile as _tf, os as _os
+pth = _os.path.join(_tf.mkdtemp(), "olay_durumu.json")
+NOW[0] += 10000
+N1 = bildirim.Notifier(clock=lambda: NOW[0]); N1.manual = True; N1.state_fn = N.state_fn; N1.persist_path = pth
+STATE.update({"UPS-1": "battery"}); ALM["UPS-1"] = ["Aküde çalışıyor", "Şebeke yok"]
+N1.add({"time": "t", "level": "alarm", "device": "UPS-1", "host": "", "text": "Aküde çalışıyor", "key": "aküde çalışıyor"})
+N1.manual = False; N1._dump(); N1.manual = True               # program kapanmadan once diske yazilmis olay
+check(_os.path.exists(pth), "suren olay diske yazildi")
+CAP = []
+N2 = bildirim.Notifier(clock=lambda: NOW[0], sender=lambda cfg, sj, tx, html_body=None: CAP.append(sj)); N2.manual = True; N2.state_fn = N.state_fn
+N2.restore(pth)
+check(N2.inc is not None and ("UPS-1", "aküde çalışıyor") in N2.active, "acilista suren olay geri yuklendi")
+base2 = len(MAILS)
+STATE.update({"UPS-1": "normal"}); ALM["UPS-1"] = []      # kapaliyken bitti: "Bitti" olayi hic gelmese de olay kapanir
+for _ in range(80):
+    NOW[0] += 1; N2.step()
+check(N2.inc is None and len(CAP) == 1, "geri yuklenen olay kapanınca tek e-posta: %s" % CAP)
+f = fleet.Fleet(); fleet.STATE_FILE = _os.path.join(_tf.mkdtemp(), "durum.json")
+w = fleet.Worker({"id": "u1", "name": "UPS-1", "type": "ups", "host": "127.0.0.1", "protocol": "snmp"}, 10)
+w._last_ok, w._last_alarms = True, {"aküde çalışıyor": "Aküde çalışıyor"}
+f.workers = {"u1": w}; f.save_state(); f.workers = {}
+check(f.load_state().get("u1") == (True, {"aküde çalışıyor": "Aküde çalışıyor"}), "alarm durumu kaydedilip geri okunuyor")
+w2 = fleet.Worker(w.dev, 10); evs2 = []; w2.on_event = lambda wk, lvl, txt, key=None: evs2.append(txt)
+w2._last_ok, w2._last_alarms = f.load_state()["u1"]
+w2.good(alarms=[{"name": "Aküde çalışıyor"}])
+check(evs2 == [], "yeniden acilista suren alarm tekrar 'yeni alarm' sayilmiyor")
+
+# --- esik alarmlari ---
+fleet.THRESH_FILE = _os.path.join(_tf.mkdtemp(), "esikler.json")
+cfg = fleet.load_thresholds()
+check(cfg["load_high"] == 80 and cfg["charge_low"] == 50 and cfg["enabled"], "esik varsayilanlari: %s" % cfg)
+U = {"mode": "normal", "load": 60, "load_max": 85, "charge": 99, "runtime": 120, "batt_temp": 0,
+     "in_v": [396, 397, 396], "out_v": [398, 398, 397]}
+mem = {}
+check(fleet.threshold_alarms(U, mem, now=0) == [], "esik: bekleme suresi dolmadan alarm yok")
+al = fleet.threshold_alarms(U, mem, now=31)
+check([a["key"] for a in al] == ["yük yüksek"] and al[0]["kind"] == "esik" and "%85" in al[0]["name"], "esik: 30 sn sonra yuk alarmi %s" % al)
+check(fleet.alarm_key("Yük yüksek: %86 (sınır %80)") == "yük yüksek", "esik: deger degisince ayni alarm kimligi")
+U["load_max"] = 79
+check(len(fleet.threshold_alarms(U, mem, now=40)) == 1, "esik: sinirin hemen altinda alarm surer (pay)")
+U["load_max"] = 76
+check(fleet.threshold_alarms(U, mem, now=50) == [], "esik: pay kadar dusunce alarm biter")
+U2 = {"mode": "battery", "load": 5, "charge": 99, "runtime": 120, "batt_temp": 0, "in_v": [0, 0, 0], "out_v": [230.3, 230, 230]}
+check(fleet.threshold_alarms(U2, {}, now=0, cfg=dict(cfg, delay=0)) == [], "esik: 230 V faz-notr ve aküdeyken 0 V giris alarm degil")
+U2["out_v"] = [398, 350, 398]
+al = fleet.threshold_alarms(U2, {}, now=0, cfg=dict(cfg, delay=0))
+check(len(al) == 1 and al[0]["key"] == "çıkış gerilimi sapması", "esik: 400 V sistemde yuzde 12 cikis sapmasi %s" % al)
+fleet.save_thresholds({"enabled": False, "load_high": 70})
+check(fleet.load_thresholds()["enabled"] is False and fleet.threshold_alarms(U, {}, now=99) == [], "esik: kapatilinca alarm yok")
 print("bildirim: tamam")
