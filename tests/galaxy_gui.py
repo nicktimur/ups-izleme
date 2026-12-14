@@ -1222,7 +1222,21 @@ input[type=range]{padding:0;accent-color:var(--acc)}
  .tile .ts{display:none}.tile{padding:8px 12px}.tile .tv{font-size:21px}.ring{flex-basis:40px;height:40px}.tico{flex-basis:34px;height:34px}.tico svg{width:19px;height:19px}
  .ubody{grid-template-columns:100px 1fr}.gauge,.gauge svg{width:100px;height:85px}.gauge .gv{top:29px;font-size:21px}.gauge .gl{top:53px;font-size:9.5px}
  .bval{font-size:17px}.umet b{font-size:12.5px}.uh .nm{font-size:14px}.down{height:150px}.skel{height:150px}}
+#toasts{position:fixed;top:74px;left:84px;width:370px;max-width:calc(100vw - 24px);z-index:1000;display:none;flex-direction:column;gap:8px;pointer-events:none}
+#toasts.on{display:flex}#toasts>*{pointer-events:auto}
+.tbar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px}
+.tbar b{flex:1;font-size:12.5px;padding-left:4px}.tbar button{border:1px solid var(--line2);background:var(--panel2);color:var(--txt);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tbar button:hover{border-color:var(--acc)}.tbar button.on{background:var(--badbg);color:var(--bad);border-color:transparent}
+.toast{position:relative;display:flex;gap:10px;padding:11px 34px 11px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--st,var(--bad));box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer;animation:tin .25s ease-out}
+@keyframes tin{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+.toast .ti{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--st) 18%,transparent);color:var(--st)}
+.toast .ti svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.toast .tt{font-size:13.5px;font-weight:700;line-height:1.3}.toast .tm{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4}
+.toast .tx{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--dim);font-size:17px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}.toast .tx:hover{color:var(--txt);background:var(--panel2)}
+.toast .tc{font-size:11px;color:var(--dim2);margin-top:4px}.tmore{font-size:11.5px;color:var(--dim);text-align:center}
+@media (max-width:900px){#toasts{left:12px;top:64px}}
 </style></head><body>
+<div id="toasts"><div class="tbar"><b id="tTitle">Uyarılar</b><button id="tSnd" title="Sesli uyarıyı kalıcı olarak kapat/aç (Bildirimler sayfasındaki ayarla aynı)">Sesi kapat</button><button id="tSnooze" title="5 dakika boyunca yeni açılır uyarı gösterme ve ses çalma">5 dk sustur</button><button id="tClr" title="Uyarıları kapat">×</button></div><div id="tList" style="display:flex;flex-direction:column;gap:8px"></div></div>
 <div class="app" id="app">
 <aside class="side" id="side">
  <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div><b>Veri Merkezi</b><small>UPS · CRAH · Chiller izleme</small></div></div>
@@ -1325,7 +1339,7 @@ input[type=range]{padding:0;accent-color:var(--acc)}
    <label class="sw"><input type="checkbox" id="emComm"><i></i><span>Cihaz cevap vermiyor (iletişim kesildi)</span></label>
    <label class="sw"><input type="checkbox" id="emClr"><i></i><span>Normale döndü özeti<small>Bütün alarmlar bitince süre, zaman çizelgesi ve en düşük akü ile tek özet e-postası.</small></span></label>
    <label class="sw"><input type="checkbox" id="emVer"><i></i><span>Sunucu sertifikasını doğrula<small>Kapatmak bağlantıyı yine şifreler ama sunucunun kimliği kontrol edilmez. Sadece sertifika hatası alıyorsanız kapatın.</small></span></label>
-   <div class="row"><div style="max-width:220px"><label>Toplama süresi (sn)</label><input id="emBatch" type="number" min="5" max="3600" value="60"></div><div style="max-width:260px"><label>Güncelleme aralığı (dk)</label><input id="emUpd" type="number" min="1" max="720" value="10"></div><div></div></div>
+   <div class="row"><div style="max-width:220px"><label>Toplama süresi (sn)</label><input id="emBatch" type="number" min="5" max="3600" value="60"></div><div style="max-width:260px"><label>Güncelleme aralığı (dk)</label><input id="emUpd" type="number" min="1" max="720" value="10"></div><div style="max-width:260px"><label>Normale dönüş bekleme (dk)</label><input id="emSettle" type="number" min="0" max="60" value="5"></div><div></div></div>
    <p class="sub" style="margin-top:4px">Olay sürerken yalnızca yeni bir cihaz ya da yeni bir alarm türü eklenirse, en sık bu aralıkla güncelleme gönderilir. Değeri değişen satırlar (ör. aküde geçen süre) e-posta üretmez.</p>
    <div class="row" style="margin-top:10px;align-items:flex-end"><div style="max-width:340px"><label>Deneme e-postası türü</label><select id="emKind">
     <option value="start">Senaryo: kesinti başladı (8 UPS aküde)</option><option value="end">Senaryo: normale döndü (özet)</option><option value="basic">Kısa durum e-postası</option></select></div>
@@ -2339,7 +2353,37 @@ $('#snFile').onchange=async()=>{ const f=$('#snFile').files[0]; if(!f)return; $(
 function chime(){ playType(SND.t[0],0.3*SND.vol/100)}
 function updMute(){ const blocked=SND.on&&RINGING&&(!ACX||ACX.state!=='running'); $('#muteBtn').classList.toggle('on',RINGING&&!blocked); $('#unlockBtn').classList.toggle('on',blocked)}
 let CUR_SEV=3, RING_SEV=0;
-function ringAlarm(){ if(!SND.on||!RINGING||!CUR_SEV)return; siren(CUR_SEV); RING_SEV=CUR_SEV; LAST_RING=Date.now(); clearTimeout(RING_TIMER);
+// Gel-git: bir cihaz alarmdan cikip 5 dk icinde ayni onemde geri gelirse yeniden "yeni" sayilmaz (ses ve acilir uyari tekrarlanmaz)
+const REARM_MS=5*60000;
+// ----- Acilir uyarilar (sol ust): en fazla 4, sesi kalici kapat, 5 dk sustur -----
+let TOASTS=[], TOAST_MORE=0, SNOOZE_UNTIL=+(localStorage.getItem('snoozeUntil')||0);
+const snoozed=()=>Date.now()<SNOOZE_UNTIL;
+const SEV_COL={3:'--bad',2:'--ser',1:'--warn',0:'--ok'};
+function toastNew(acts,sev){ if(snoozed()||!acts.length)return; TOASTS=TOASTS.filter(t=>!t.clear); const grp=groupActive(acts), g=grp[0];
+  const devs=[...new Set(acts.map(a=>a.d.device.name))], ids=[...new Set(acts.map(a=>a.d.device.id))];
+  const title=(g.down?'İletişim yok':g.esik?ignBase(g.name):g.name), last=TOASTS[0];
+  if(last&&!last.clear&&Date.now()-last.t<20000&&last.title===title){ // ayni dalga: tek uyarida topla
+    devs.forEach(n=>{if(!last.devs.includes(n))last.devs.push(n)}); last.sev=Math.max(last.sev,sev); last.more=Math.max(last.more,grp.length-1); renderToasts(); return}
+  TOASTS.unshift({id:Date.now()+Math.random(),t:Date.now(),title,devs,ids,sev,more:grp.length-1});
+  if(TOASTS.length>4){TOAST_MORE+=TOASTS.length-4; TOASTS=TOASTS.slice(0,4)} renderToasts()}
+function toastClear(){ if(snoozed()||!TOASTS.length)return; TOASTS=TOASTS.filter(t=>!t.clear);
+  const t={id:Date.now(),t:Date.now(),title:'Bütün alarmlar bitti',devs:[],ids:[],sev:0,more:0,clear:true}; TOASTS.unshift(t); TOASTS=TOASTS.slice(0,4); renderToasts();
+  setTimeout(()=>{TOASTS=TOASTS.filter(x=>x!==t); renderToasts()},20000)}
+function renderToasts(){ const box=$('#toasts'); if(!box)return; const sn=snoozed();
+  box.classList.toggle('on',TOASTS.length>0||sn);
+  $('#tSnd').textContent=SND.on?'Sesi kapat':'Sesi aç'; $('#tSnd').classList.toggle('on',!SND.on);
+  if(sn){const r=Math.ceil((SNOOZE_UNTIL-Date.now())/1000); $('#tSnooze').textContent='Susturuldu '+Math.floor(r/60)+':'+String(r%60).padStart(2,'0')+' · geri al'; $('#tSnooze').classList.add('on')}
+  else {$('#tSnooze').textContent='5 dk sustur'; $('#tSnooze').classList.remove('on')}
+  $('#tTitle').textContent=TOASTS.filter(t=>!t.clear).length?'Yeni alarmlar':(sn?'Uyarılar susturuldu':'Uyarılar');
+  $('#tList').innerHTML=TOASTS.map(t=>`<div class="toast" data-tid="${t.id}" style="--st:var(${SEV_COL[t.sev]||'--bad'})"><div class="ti">${t.clear?IC.ok:t.sev===3&&/akü|şebeke/i.test(t.title)?IC.batt:IC.alert}</div>
+    <div style="min-width:0"><div class="tt">${esc(t.title)}${t.devs.length>1?` · ${t.devs.length} cihaz`:''}</div>${t.devs.length?`<div class="tm">${esc(devList(t.devs))}</div>`:''}
+    <div class="tc">${new Date(t.t).toLocaleTimeString('tr-TR')}${t.more>0?` · +${t.more} alarm türü daha`:''}</div></div><button class="tx" title="Kapat">×</button></div>`).join('')+
+    (TOAST_MORE?`<div class="tmore">${TOAST_MORE} eski uyarı gizlendi · tamamı Alarmlar sayfasında</div>`:'');
+  $$('#tList .toast').forEach(el=>{ const t=TOASTS.find(x=>String(x.id)===el.dataset.tid);
+    el.onclick=()=>{ if(t&&t.ids&&t.ids[0])openDrawer(t.ids[0]); else show('alarms')};
+    el.querySelector('.tx').onclick=e=>{e.stopPropagation(); TOASTS=TOASTS.filter(x=>x!==t); if(!TOASTS.length)TOAST_MORE=0; renderToasts()}})}
+setInterval(()=>{ if(SNOOZE_UNTIL&&!snoozed()){SNOOZE_UNTIL=0;localStorage.removeItem('snoozeUntil')} if(SNOOZE_UNTIL||TOASTS.length)renderToasts()},1000);
+function ringAlarm(){ if(!SND.on||!RINGING||!CUR_SEV||snoozed())return; siren(CUR_SEV); RING_SEV=CUR_SEV; LAST_RING=Date.now(); clearTimeout(RING_TIMER);
   if(SND.rep>0)RING_TIMER=setTimeout(()=>{ if(RINGING)ringAlarm() },SND.rep*1000); updMute()}
 // Ses: alarm KIMLIGI (key) degisince calar; "Aküde geçen süre: 87 sn" gibi deger degisimleri sayilmaz.
 // Yalnizca alarmsiz bir cihaz alarma gecince calar (sessize alindiktan sonra da). Alarmdaki bir cihaza
@@ -2354,15 +2398,18 @@ function soundCheck(){ if(!FS)return; const acts=FS.running?activeAlarms(FS.devi
     let old=null; try{old=JSON.parse(localStorage.getItem('sesDurumu')||'null')}catch(e){}
     const fresh=old&&Date.now()-old.t<15*60000;
     SEEN=fresh?new Set(old.keys):new Set(); SEEN_DEV=new Map((fresh?old.devs:[]).map(k=>[k,Date.now()])); SEV_DEV=new Map(fresh?Object.entries(old.sev||{}):[]);
-    if(fresh&&old.ringing&&keys.size)RINGING=true; else if(!fresh&&keys.size){SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,Date.now())); SEV_DEV=new Map(sevNow); RINGING=audible(CUR_SEV); ringAlarm(); saveSes(); updMute(); return}
+    if(fresh&&old.ringing&&keys.size)RINGING=true; else if(!fresh&&keys.size){SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,Date.now())); SEV_DEV=new Map(sevNow); RINGING=audible(CUR_SEV); ringAlarm(); toastNew(acts,CUR_SEV); saveSes(); updMute(); return}
     if(RINGING)ringAlarm() }
-  const now=Date.now(), isNew=k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>60000||sevNow.get(k)>(+SEV_DEV.get(k)||0);
+  const prevDevs=new Set([...SEEN].map(k=>k.split('|')[0])), now=Date.now(), isNew=k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>REARM_MS||sevNow.get(k)>(+SEV_DEV.get(k)||0);
   const newDevs=[...devs].filter(isNew), gone=[...SEEN].some(k=>!keys.has(k)), newSev=Math.max(0,...newDevs.map(k=>sevNow.get(k)));
-  if(newDevs.length&&audible(newSev)){ const was=RINGING, up=newSev>(RING_SEV||0); RINGING=true; if(!was||up||Date.now()-LAST_RING>20000){RING_SEV=CUR_SEV;ringAlarm()} }
+  if(newDevs.length&&audible(newSev)&&!snoozed()){ const was=RINGING, up=newSev>(RING_SEV||0); RINGING=true; if(!was||up||Date.now()-LAST_RING>20000){RING_SEV=CUR_SEV;ringAlarm()} }
   else if(gone&&!keys.size&&SND.on)chime();
   if(!keys.size&&RINGING){RINGING=false;RING_SEV=0;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,now));
-  sevNow.forEach((v,k)=>SEV_DEV.set(k,v)); [...SEV_DEV.keys()].forEach(k=>{ if(!devs.has(k)&&now-(SEEN_DEV.get(k)||0)>60000)SEV_DEV.delete(k)}); saveSes(); updMute()}
-function saveSes(){ try{localStorage.setItem('sesDurumu',JSON.stringify({t:Date.now(),keys:[...SEEN],devs:[...SEEN_DEV.keys()].filter(k=>Date.now()-SEEN_DEV.get(k)<60000),sev:Object.fromEntries(SEV_DEV),ringing:RINGING}))}catch(e){} }
+  sevNow.forEach((v,k)=>SEV_DEV.set(k,v)); [...SEV_DEV.keys()].forEach(k=>{ if(!devs.has(k)&&now-(SEEN_DEV.get(k)||0)>REARM_MS)SEV_DEV.delete(k)});
+  const entered=[...devs].filter(k=>!prevDevs.has(k)||newDevs.includes(k)); // gel-git: ses yok ama acilir uyari var
+  if(entered.length)toastNew(acts.filter(a=>entered.includes(a.d.device.id)),Math.max(0,...entered.map(k=>sevNow.get(k)))); else if(gone&&!keys.size)toastClear();
+  saveSes(); updMute()}
+function saveSes(){ try{localStorage.setItem('sesDurumu',JSON.stringify({t:Date.now(),keys:[...SEEN],devs:[...SEEN_DEV.keys()].filter(k=>Date.now()-SEEN_DEV.get(k)<REARM_MS),sev:Object.fromEntries(SEV_DEV),ringing:RINGING}))}catch(e){} }
 $('#muteBtn').onclick=()=>{RINGING=false;RING_SEV=0;clearTimeout(RING_TIMER);stopSound();saveSes();updMute()};
 $('#unlockBtn').onclick=()=>{unlockAudio(); setTimeout(()=>{ if(RINGING)ringAlarm() },150)};
 
@@ -2387,13 +2434,17 @@ $('#thDef').onclick=()=>{ thFill(TH_DEF); $('#thStat').innerHTML='<span class="m
 $('#thOn').onchange=()=>$('#thSave').onclick();
 loadThresh();
 $('#snStop').onclick=()=>stopSound();
+$('#tSnd').onclick=()=>{ $('#snOn').checked=!SND.on; saveSnd(); if(!SND.on){RINGING=false;clearTimeout(RING_TIMER);stopSound();saveSes();updMute()} renderToasts()};
+$('#tSnooze').onclick=()=>{ if(snoozed()){SNOOZE_UNTIL=0;localStorage.removeItem('snoozeUntil')}
+  else {SNOOZE_UNTIL=Date.now()+5*60000; localStorage.setItem('snoozeUntil',SNOOZE_UNTIL); TOASTS=[];TOAST_MORE=0; RINGING=false;clearTimeout(RING_TIMER);stopSound();saveSes();updMute()} renderToasts()};
+$('#tClr').onclick=()=>{TOASTS=[];TOAST_MORE=0;renderToasts()};
 setSnd(); soundInfo();
 function emCfg(){ return {email_enabled:$('#emOn').checked,smtp_host:$('#emHost').value.trim(),smtp_port:+$('#emPort').value||587,security:$('#emSec').value,
   username:$('#emUser').value.trim(),password:$('#emPass').value,sender:$('#emFrom').value.trim(),recipients:$('#emTo').value,
-  on_alarm:$('#emAl').checked,on_comm:$('#emComm').checked,on_clear:$('#emClr').checked,batch_seconds:+$('#emBatch').value||60,update_minutes:+$('#emUpd').value||10,verify_cert:$('#emVer').checked}}
+  on_alarm:$('#emAl').checked,on_comm:$('#emComm').checked,on_clear:$('#emClr').checked,batch_seconds:+$('#emBatch').value||60,update_minutes:+$('#emUpd').value||10,settle_minutes:$('#emSettle').value===''?5:+$('#emSettle').value,verify_cert:$('#emVer').checked}}
 function emFill(c){ $('#emOn').checked=!!c.email_enabled; $('#emHost').value=c.smtp_host||''; $('#emPort').value=c.smtp_port||587; $('#emSec').value=c.security||'starttls';
   $('#emUser').value=c.username||''; $('#emPass').value=c.password||''; $('#emFrom').value=c.sender||''; $('#emTo').value=(c.recipients||[]).join(', ');
-  $('#emAl').checked=c.on_alarm!==false; $('#emComm').checked=c.on_comm!==false; $('#emClr').checked=c.on_clear!==false; $('#emBatch').value=c.batch_seconds||60; $('#emUpd').value=c.update_minutes||10; $('#emVer').checked=c.verify_cert!==false; $('#emFile').textContent=c.file||'bildirim.json'}
+  $('#emAl').checked=c.on_alarm!==false; $('#emComm').checked=c.on_comm!==false; $('#emClr').checked=c.on_clear!==false; $('#emBatch').value=c.batch_seconds||60; $('#emUpd').value=c.update_minutes||10; $('#emSettle').value=c.settle_minutes??5; $('#emVer').checked=c.verify_cert!==false; $('#emFile').textContent=c.file||'bildirim.json'}
 function emStatus(st,msg){ const l=(st&&st.last)||{}; let h;
   if(msg)h=msg; else if(l.time)h=l.ok?`<span style="color:var(--ok)">✔ Son e-posta ${esc(l.time)} gönderildi (${l.count} olay).</span>`:`<span class="alarm">✖ ${esc(l.time)} gönderilemedi: ${esc(l.error)}</span>`;
   else h='<span class="muted">Henüz e-posta gönderilmedi.</span>';

@@ -119,7 +119,7 @@ def events():
     return out
 
 
-def replay(notifier_cls, names=None, start=None, tail=90):
+def replay(notifier_cls, names=None, start=None, tail=360):
     """Senaryoyu sahte saatle yeni bir Notifier'a oynatir. Gonderilecek e-postalari
     [(zaman, konu, duz_metin, html)] olarak dondurur (hicbir sey gondermez)."""
     names = list(names or NAMES)[:8]

@@ -439,11 +439,14 @@ def ups_summary(rows):
     if runtime is None:
         runtime = _num(by, "batt_minutes")
     power = [x for x in (_num(by, "out_power_%d" % p) for p in (1, 2, 3)) if x is not None]
+    temp = _num(by, "batt_temp")
+    if temp is not None and temp <= 0:      # bazi kartlarda sensor yok ve 0 doner: "yok" say (veri merkezinde aku 0 °C olamaz)
+        temp = None
     return {
         "mode": mode, "model": model,
         "load": _avg(loads), "load_max": max(loads) if loads else None, "phases": loads,
         "charge": _num(by, "batt_charge"), "runtime": runtime,
-        "batt_temp": _num(by, "batt_temp"), "batt_volt": _num(by, "batt_voltage"),
+        "batt_temp": temp, "batt_volt": _num(by, "batt_voltage"),
         "in_v": _phases(by, "in_volt"), "out_v": _phases(by, "out_volt"),
         "in_freq": _num(by, "in_freq_1") if _num(by, "in_freq_1") is not None else _num(by, "in_freq"),
         "out_freq": _num(by, "out_freq_1") if _num(by, "out_freq_1") is not None else _num(by, "out_freq"),

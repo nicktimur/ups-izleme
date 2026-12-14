@@ -43,7 +43,7 @@ def check(c, m):
         sys.exit(1)
 
 cfg = bildirim.save({"email_enabled": True, "smtp_host": "127.0.0.1", "smtp_port": port, "security": "none",
-                     "sender": "izleme@test", "recipients": "a@test; b@test", "batch_seconds": 5, "password": "gizli"})
+                     "sender": "izleme@test", "recipients": "a@test; b@test", "batch_seconds": 5, "settle_minutes": 0, "password": "gizli"})
 check(cfg["recipients"] == ["a@test", "b@test"], "alici listesi ayrildi")
 check(bildirim.public()["password"] == bildirim.SECRET, "parola arayuze gonderilmiyor")
 bildirim.save({"password": bildirim.SECRET})
@@ -194,4 +194,33 @@ al = fleet.threshold_alarms(U2, {}, now=0, cfg=dict(cfg, delay=0))
 check(len(al) == 1 and al[0]["key"] == "çıkış gerilimi sapması", "esik: 400 V sistemde yuzde 12 cikis sapmasi %s" % al)
 fleet.save_thresholds({"enabled": False, "load_high": 70})
 check(fleet.load_thresholds()["enabled"] is False and fleet.threshold_alarms(U, {}, now=99) == [], "esik: kapatilinca alarm yok")
+
+# --- 13.12 aksami: elektrik gidip geldi (3 kesinti, 21:26-21:47) -> tek olay ---
+GG = []
+NOWg = [2000000.0]
+real = dict(bildirim.load(), on_clear=True, settle_minutes=5, batch_seconds=60, update_minutes=10)
+Ng = bildirim.Notifier(clock=lambda: NOWg[0], sender=lambda cfg, sj, tx, html_body=None: GG.append((NOWg[0], sj)))
+Ng.manual = True; Ng.cfg_fn = lambda: real
+UP = ["Apc Ups 1", "Apc Ups 2", "Apc Ups 3", "Vertiv Ups 1", "Vertiv Ups 2", "Merlin Gerin Ups 1", "Merlin Gerin Ups 2", "Merlin Gerin Ups 3"]
+BAT = {n: False for n in UP}
+Ng.state_fn = lambda: [{"name": n, "type": "ups", "host": "", "ok": True, "error": None, "mode": "battery" if BAT[n] else "normal",
+                        "charge": 99, "runtime": 100, "load": 5, "alarms": ["Aküde çalışıyor", "Şebeke yok"] if BAT[n] else []} for n in UP]
+def gset(names, on):
+    for n in names:
+        BAT[n] = on
+        for k, t in (("aküde çalışıyor", "Aküde çalışıyor"), ("şebeke yok", "Şebeke yok")):
+            Ng.add({"time": "t", "level": "alarm" if on else "ok", "device": n, "host": "", "text": t if on else "Bitti: " + t, "key": k})
+def grun(sec):
+    for _ in range(sec):
+        NOWg[0] += 1; Ng.step()
+t0 = NOWg[0]
+gset(UP[:7], True); grun(8); gset(UP[:3], False); grun(80); gset(UP[3:7], False)        # 1. kesinti ~1,5 dk
+grun(284); gset(UP[:5], True); grun(44); gset(UP[:5], False)                            # 2. kesinti 44 sn
+grun(142); gset(UP[:3] + UP[5:], True); grun(30); gset(UP[:3], False); grun(648); gset(UP[5:], False)   # 3. kesinti ~11 dk
+grun(400)
+subs = [x[1] for x in GG]
+check(Ng.inc is None and len(GG) <= 3, "gel-git: 3 kesinti tek olay, %d e-posta (eskiden 5): %s" % (len(GG), subs))
+check("aküye geçti" in subs[0] and "7/8" in subs[0], "ilk e-posta akuye gecen cihaz sayisini veriyor: " + subs[0])
+check("3 kez kesildi" in subs[-1] and "Normale döndü" in subs[-1], "ozet kac kez kesildigini soyluyor: " + subs[-1])
+check(GG[0][0] - t0 >= 60, "ilk e-posta toplama suresinden once gitmiyor")
 print("bildirim: tamam")

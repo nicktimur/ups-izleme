@@ -39,6 +39,7 @@ DEFAULTS = {
     "on_comm": True,                 # iletisim kesildi
     "batch_seconds": 60,             # ilk alarmdan sonra bu kadar beklenir, ayni anda dusenler tek e-postada
     "update_minutes": 10,            # olay surerken yeni cihaz/alarm eklenirse en sik bu aralikla guncelleme
+    "settle_minutes": 5,             # her sey normale donunce bu kadar beklenir; elektrik gidip gelirse olay surer
     "subject_prefix": "[UPS İzleme]",
     "verify_cert": True,             # sunucu sertifikasini dogrula (kapatmak guvenligi azaltir)
 }
@@ -81,8 +82,8 @@ def save(new):
             continue                                  # degismedi
         if k == "recipients":
             v = split_addrs(v) if isinstance(v, str) else [str(x).strip() for x in v if str(x).strip()]
-        elif k in ("smtp_port", "batch_seconds", "update_minutes"):
-            v = int(v or DEFAULTS[k])
+        elif k in ("smtp_port", "batch_seconds", "update_minutes", "settle_minutes"):
+            v = int(v if v not in (None, "") else DEFAULTS[k])
         elif isinstance(DEFAULTS[k], bool):
             v = bool(v)
         else:
@@ -92,6 +93,7 @@ def save(new):
         cfg["security"] = "starttls"
     cfg["batch_seconds"] = max(5, min(3600, cfg["batch_seconds"]))
     cfg["update_minutes"] = max(1, min(720, cfg["update_minutes"]))
+    cfg["settle_minutes"] = max(0, min(60, int(cfg.get("settle_minutes", 5))))
     with _lock:
         tmp = CONFIG_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -305,6 +307,10 @@ def _num(v, nd=0):
     return ("%%.%df" % nd) % v
 
 
+QUIET_SECONDS = 30     # "olay basladi" e-postasi: son olaydan sonra bu kadar sessizlik beklenir
+MAX_EXTRA = 120        # ... ama toplama suresinden en fazla bu kadar sonra yine de gonderilir
+
+
 class Notifier:
     """Fleet olaylarini 'olay' (incident) olarak toplar ve e-posta gonderir.
 
@@ -312,8 +318,11 @@ class Notifier:
       tek bir "olay basladi" e-postasi gider: cihazlarin durum tablosu ile.
     - Olay surerken sadece YENI bir cihaz ya da yeni bir alarm turu eklenirse ve son e-postadan
       en az update_minutes gectiyse "guncelleme" gider. Deger degisimleri e-posta uretmez.
-    - Butun alarmlar bitip batch_seconds boyunca geri gelmezse "normale dondu" ozeti gider
-      (sure, cihaz zaman cizelgesi, en dusuk aku).
+    - "Olay basladi" e-postasi, toplama suresi dolduktan sonra da olaylar QUIET_SECONDS boyunca durulana kadar
+      bekler (en fazla MAX_EXTRA saniye daha): kartlarin gec gelen alarmlari (olay kaydi, web sayfasi) da girsin.
+    - Butun alarmlar bitip settle_minutes boyunca geri gelmezse "normale dondu" ozeti gider
+      (sure, kac kez kesildigi, cihaz zaman cizelgesi, en dusuk aku). Elektrik gidip gelirse (gel-git)
+      bu sure icinde donen alarmlar ayni olaya eklenir; her kesinti icin ayri e-posta gitmez.
     """
 
     def __init__(self, clock=None, sender=None):
@@ -487,6 +496,11 @@ class Notifier:
         nb = sum(1 for r in inc["devs"].values() if r["now"]["state"] == "battery")
         if nb > inc["peak"].get("battery", 0):
             inc["peak"]["battery"] = nb
+        if nb and not inc.get("_nb_prev"):              # akuye yeni bir gecis: gel-git sayaci
+            inc["waves"] = inc.get("waves", 0) + 1
+            if inc["waves"] > 1 and inc["sent"]:
+                inc["fresh"].append(("__dalga__", str(inc["waves"])))
+        inc["_nb_prev"] = nb
 
     # --- adim ---------------------------------------------------------------
     def step(self, now=None):
@@ -500,16 +514,20 @@ class Notifier:
             self._sample(now)
             gather = max(5, int(cfg.get("batch_seconds", 60)))
             upd = max(1, int(cfg.get("update_minutes", 10))) * 60
+            settle = int(cfg.get("settle_minutes", 5)) * 60 or min(gather, 60)
+            quiet = min(QUIET_SECONDS, gather)
+            last_ev = max([e["_t"] for e in inc["events"][-50:]] or [inc["start"]])
             mail = None
             if self.active:
                 inc["clear_since"] = None
-                if not inc["sent"] and now - inc["start"] >= gather:
+                if not inc["sent"] and now - inc["start"] >= gather and \
+                        (now - last_ev >= quiet or now - inc["start"] >= gather + MAX_EXTRA):
                     mail = "start"
                 elif inc["sent"] and inc["fresh"] and now - inc["last_mail"] >= upd:
                     mail = "update"
             else:
                 inc["clear_since"] = inc["clear_since"] or now
-                if now - inc["clear_since"] >= min(gather, 60):
+                if now - inc["clear_since"] >= settle:
                     inc["end"] = inc["clear_since"]
                     mail = "end" if inc["sent"] else "short"
                     if mail == "end" and not cfg.get("on_clear", True):
@@ -563,19 +581,29 @@ class Notifier:
 #  E-posta icerigi
 # ---------------------------------------------------------------------------
 
-def _headline(rows, nups):
+def _was_batt(r):
+    return any(sg[2] == "battery" for sg in r.get("segs", []))
+
+
+def _headline(rows, nups, inc=None):
     cnt = {}
     for r in rows:
         cnt[r["now"]["state"]] = cnt.get(r["now"]["state"], 0) + 1
     nb, nd, ny, na, no = (cnt.get(x, 0) for x in ("battery", "down", "bypass", "alarm", "off"))
+    ever = [r for r in rows if r["now"]["state"] == "battery" or _was_batt(r)]
     if rows and nd == len(rows) and len(rows) > 1:
         return "Hiçbir cihaza ulaşılamıyor: izleme bilgisayarının ağ bağlantısını kontrol edin", "down"
-    if nb:
-        mains = [r for r in rows if r["now"]["state"] == "battery" and any(
-            w in _fold(a) for a in r["now"]["alarms"] for w in _MAINS_WORDS)]
+    if nb or ever:
+        names = (inc or {}).get("names", {})
+        mains = [r for r in ever if any(w in _fold(a) for a in list(r["now"]["alarms"]) +
+                                        list(names.get(r.get("name"), {}).values()) for w in _MAINS_WORDS)]
         if not mains:
-            return ("%d UPS aküde, şebeke arızası bildirilmedi (akü testi olabilir)" % nb), "battery"
-        return ("Şebeke kesintisi: %d/%d UPS aküde" % (nb, nups) if nups else "%d UPS aküde" % nb), "battery"
+            return ("%d UPS aküde, şebeke arızası bildirilmedi (akü testi olabilir)" % max(nb, len(ever))), "battery"
+        tot = "/%d" % nups if nups else ""
+        if len(ever) > nb:              # bazilari aküye gecip donmus (gel-git ya da kisa kesinti)
+            now_txt = "şu an %d tanesi aküde" % nb if nb else "şu an hepsi şebekede"
+            return "Şebeke kesintisi: %d%s UPS aküye geçti, %s" % (len(ever), tot, now_txt), "battery"
+        return "Şebeke kesintisi: %d%s UPS aküde" % (nb, tot), "battery"
     if no:
         return "%d UPS çıkışı kapalı" % no, "off"
     if nd:
@@ -643,9 +671,11 @@ def compose(kind, inc, now, cfg):
     nups = sum(1 for r in rows if r["type"] == "ups")
     host = socket.gethostname()
     if kind in ("start", "update", "test"):
-        head, st = _headline(rows, nups) if kind != "test" else ("Deneme: e-posta ayarları çalışıyor", "normal")
+        head, st = _headline(rows, nups, inc) if kind != "test" else ("Deneme: e-posta ayarları çalışıyor", "normal")
         if kind == "update":
-            head = "Devam ediyor · " + head
+            w = inc.get("waves", 0)
+            head = ("Elektrik yeniden kesildi (%d. kez) · " % w if any(k[0] == "__dalga__" for k in inc.get("fresh", []))
+                    else "Devam ediyor · ") + head
         sym = "⚠" if kind != "test" else "✉"
         subject = "%s %s %s" % (prefix, sym, head)
         sub = ("Başlangıç %s · %s sürüyor" % (_hm(inc["start"]), fmt_dur(now - inc["start"]))) if kind != "test" else \
@@ -653,9 +683,13 @@ def compose(kind, inc, now, cfg):
     else:
         cause, st = _cause(inc)
         dur = (inc["end"] or now) - inc["start"]
-        head = "Normale döndü · %s %s" % (cause.lower() if cause != "Alarm" else "alarm", fmt_dur(dur))
+        w = inc.get("waves", 0)
+        what = cause.lower() if cause != "Alarm" else "alarm"
+        if w > 1 and st == "battery":
+            what = "şebeke gidip geldi (%d kez kesildi)," % w
+        head = "Normale döndü · %s %s" % (what, fmt_dur(dur))
         if kind == "short":
-            head = "Kısa süreli %s · %s, kendiliğinden düzeldi" % (cause.lower(), fmt_dur(dur))
+            head = "Kısa süreli %s · %s, kendiliğinden düzeldi" % (what, fmt_dur(dur))
         subject = "%s ✅ %s" % (prefix, head)
         sub = "%s – %s" % (_hm(inc["start"]), _hm(inc["end"] or now))
         st = "normal"
@@ -670,8 +704,9 @@ def _text(kind, inc, rows, head, sub, now, host):
         L.append("CİHAZLARIN ŞU ANKİ DURUMU")
         for r in rows:
             n = r["now"]
-            L.append("  %-22s %-13s akü %%%s  kalan %s dk  yük %%%s" % (
-                r["name"], STATE[n["state"]][0], _num(n["charge"]), _num(n["runtime"]), _num(n["load"])))
+            lab = "Şebekeye döndü" if n["state"] == "normal" and _was_batt(r) else STATE[n["state"]][0]
+            L.append("  %-22s %-15s akü %%%s  kalan %s dk  yük %%%s" % (
+                r["name"], lab, _num(n["charge"]), _num(n["runtime"]), _num(n["load"])))
             for a in n["alarms"][:6]:
                 L.append("      · %s" % a)
     else:
@@ -816,8 +851,12 @@ def _html(kind, inc, rows, head, sub, st, now, host):
             tiles.append(_tile("Alarmda", "%d" % nal, "cihaz", C["bad"] if nal else C["ok"]))
         else:
             tiles.append(_tile("Başladı", _hm(inc["start"], False), fmt_dur(now - inc["start"]) + " önce"))
-            tiles.append(_tile("Aküde", "%d/%d" % (nb, nups), "UPS", C["ser"]) if nb else
-                         _tile("Alarmda", "%d/%d" % (nal, len(rows)), "cihaz", C["bad"]))
+            nev = sum(1 for r in rows if r["now"]["state"] == "battery" or _was_batt(r))
+            if nev > nb:
+                tiles.append(_tile("Aküye geçen", "%d/%d" % (nev, nups), "şu an %d aküde" % nb, C["ser"]))
+            else:
+                tiles.append(_tile("Aküde", "%d/%d" % (nb, nups), "UPS", C["ser"]) if nb else
+                             _tile("Alarmda", "%d/%d" % (nal, len(rows)), "cihaz", C["bad"]))
         tiles.append(_tile("En düşük akü", "%%%s" % _num(min(charges)) if charges else "–", "şarj",
                            C["ser"] if charges and min(charges) < 50 else None))
         tiles.append(_tile("Bağlantı yok", "%d" % nd, "cihaz", C["bad"]) if nd else
@@ -837,7 +876,7 @@ def _html(kind, inc, rows, head, sub, st, now, host):
     body = []
     if kind in ("start", "update", "test"):
         cards = []
-        for r in sorted(rows, key=lambda r: (-STATE[r["now"]["state"]][4], inc["order"].index(r["name"]))):
+        for r in sorted(rows, key=lambda r: (-STATE[r["now"]["state"]][4], not _was_batt(r), inc["order"].index(r["name"]))):
             n = r["now"]
             al = n["alarms"]
             if n["state"] == "down" and n.get("error"):
@@ -850,7 +889,11 @@ def _html(kind, inc, rows, head, sub, st, now, host):
                 parts.append("%s&nbsp;dk kalan" % _num(n["runtime"]))
             if n["load"] is not None:
                 parts.append("yük&nbsp;%%%s" % _num(n["load"]))
-            cards.append(_devcard(r["name"], _pill(n["state"]), _meas(n["charge"], col, parts) if parts else "",
+            pill = _pill(n["state"])
+            if n["state"] == "normal" and _was_batt(r):
+                pill = _pill("normal", "Şebekeye döndü")
+                al = ["%s aküde kaldı" % fmt_dur(r["batt_secs"])] + list(al)
+            cards.append(_devcard(r["name"], pill, _meas(n["charge"], col, parts) if parts else "",
                                   " &middot; ".join(_esc(a) for a in al), STATE[n["state"]][3] if n["state"] != "normal" else C["ok"]))
         body.append(_section("Cihazların şu anki durumu",
                              '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid %s">%s</table>'
@@ -940,7 +983,7 @@ def scenario_mails(cfg=None, names=None):
     """13.12.2026 jenerator senaryosunu bugunku tasarimla uretir: [(konu, duz_metin, html)] (gondermez)."""
     import senaryo
     base = dict(cfg or load())
-    fixed = dict(base, email_enabled=True, on_alarm=True, on_clear=True, batch_seconds=60, update_minutes=10)
+    fixed = dict(base, email_enabled=True, on_alarm=True, on_clear=True, batch_seconds=60, update_minutes=10, settle_minutes=5)
 
     class N(Notifier):
         def __init__(self, **kw):
