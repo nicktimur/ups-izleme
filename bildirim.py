@@ -252,7 +252,7 @@ STATE = {   # durum: (etiket, yazi rengi, zemin, cubuk rengi, oncelik)
     "unknown": ("Bilinmiyor", C["dim"], C["track"], "#d0d5dd", 0),
 }
 _MAINS_WORDS = ("şebeke", "giriş hatalı", "giriş arızası", "utility", "input", "normal ac")
-_BATT_WORDS = ("aküde çalışıyor", "şebeke yok", "çıkış kaynağı", "aküde geçen süre", "on battery", "aküden besleniyor")
+_BATT_WORDS = ("aküde çalışıyor", "çıkış kaynağı", "aküde geçen süre", "on battery", "aküden besleniyor")
 
 
 def _fold(t):
@@ -307,8 +307,9 @@ def _num(v, nd=0):
     return ("%%.%df" % nd) % v
 
 
-QUIET_SECONDS = 30     # "olay basladi" e-postasi: son olaydan sonra bu kadar sessizlik beklenir
-MAX_EXTRA = 120        # ... ama toplama suresinden en fazla bu kadar sonra yine de gonderilir
+QUIET_SECONDS = 60     # kesinti e-postasi: son olaydan / cihaz durum degisiminden sonra bu kadar sessizlik (durum otursun)
+MAX_EXTRA = 300        # ... ama toplama suresinden en fazla bu kadar sonra yine de gonderilir (durum hic oturmazsa)
+UNSETTLED = ("battery", "bypass", "down", "unknown", "off")   # bitis: akude/bypass'ta cihaz kalmamali; akuye gecmis bir cihaz da okunamiyorsa beklenir
 
 
 class Notifier:
@@ -322,7 +323,8 @@ class Notifier:
       bekler (en fazla MAX_EXTRA saniye daha): kartlarin gec gelen alarmlari (olay kaydi, web sayfasi) da girsin.
     - Butun alarmlar bitip settle_minutes boyunca geri gelmezse "normale dondu" ozeti gider
       (sure, kac kez kesildigi, cihaz zaman cizelgesi, en dusuk aku). Elektrik gidip gelirse (gel-git)
-      bu sure icinde donen alarmlar ayni olaya eklenir; her kesinti icin ayri e-posta gitmez.
+      bu sure icinde donen alarmlar ayni olaya eklenir. Her YENI kesinti (cihazlar yeniden akuye gecince)
+      update_minutes beklemeden, bilgi toplaninca (batch_seconds + sessizlik) "Elektrik yeniden kesildi" e-postasi uretir.
     """
 
     def __init__(self, clock=None, sender=None):
@@ -485,6 +487,7 @@ class Notifier:
                 r["segs"][-1][1] = now
             else:
                 if r["segs"]:
+                    inc["last_change"] = now                # cihaz durumu degisti (akuye gecti / dondu ...)
                     if r["segs"][-1][2] == "battery":
                         r["batt_secs"] += now - r["segs"][-1][1]
                     r["segs"][-1][1] = now
@@ -498,6 +501,7 @@ class Notifier:
             inc["peak"]["battery"] = nb
         if nb and not inc.get("_nb_prev"):              # akuye yeni bir gecis: gel-git sayaci
             inc["waves"] = inc.get("waves", 0) + 1
+            inc["wave_at"] = now
             if inc["waves"] > 1 and inc["sent"]:
                 inc["fresh"].append(("__dalga__", str(inc["waves"])))
         inc["_nb_prev"] = nb
@@ -516,18 +520,30 @@ class Notifier:
             upd = max(1, int(cfg.get("update_minutes", 10))) * 60
             settle = int(cfg.get("settle_minutes", 5)) * 60 or min(gather, 60)
             quiet = min(QUIET_SECONDS, gather)
-            last_ev = max([e["_t"] for e in inc["events"][-50:]] or [inc["start"]])
+            last_ev = max([e["_t"] for e in inc["events"][-50:]] + [inc.get("last_change", 0), inc["start"]])
+            # Bitis icin kesinlik: alarm kalmamali VE olaydaki hicbir cihaz akude/bypass'ta/iletisimsiz/okunmamis olmamali
+            unsettled = [r["name"] for r in inc["devs"].values() if r.get("now", {}).get("state") in ("battery", "bypass")
+                         or (r.get("now", {}).get("state") in UNSETTLED and any(g[2] in ("battery", "bypass") for g in r["segs"]))]
             mail = None
-            if self.active:
+            # Yeni kesinti (elektrik yeniden gitti): update_minutes beklemeden, bilgi toplaninca e-posta.
+            # Kisa surup donmus olsa da (alarm yokken de) gider.
+            wa = inc.get("wave_at", now)
+            wave_due = bool(inc["sent"] and any(k[0] == "__dalga__" for k in inc["fresh"]) and now - wa >= gather
+                            and (now - last_ev >= quiet or now - wa >= gather + MAX_EXTRA))
+            if self.active or unsettled:
                 inc["clear_since"] = None
                 if not inc["sent"] and now - inc["start"] >= gather and \
                         (now - last_ev >= quiet or now - inc["start"] >= gather + MAX_EXTRA):
                     mail = "start"
+                elif wave_due:
+                    mail = "update"
                 elif inc["sent"] and inc["fresh"] and now - inc["last_mail"] >= upd:
                     mail = "update"
             else:
                 inc["clear_since"] = inc["clear_since"] or now
-                if now - inc["clear_since"] >= settle:
+                if wave_due:
+                    mail = "update"
+                elif now - inc["clear_since"] >= settle:
                     inc["end"] = inc["clear_since"]
                     mail = "end" if inc["sent"] else "short"
                     if mail == "end" and not cfg.get("on_clear", True):
@@ -582,7 +598,9 @@ class Notifier:
 # ---------------------------------------------------------------------------
 
 def _was_batt(r):
-    return any(sg[2] == "battery" for sg in r.get("segs", []))
+    """Cihaz aküye gecti mi? Yeni kesinti e-postasinda (r["_since"]) yalnizca o kesintiden beri sayilir."""
+    since = r.get("_since", 0)
+    return any(sg[2] == "battery" and sg[1] >= since for sg in r.get("segs", []))
 
 
 def _headline(rows, nups, inc=None):
@@ -668,6 +686,8 @@ def _rows(inc):
 def compose(kind, inc, now, cfg):
     prefix = cfg.get("subject_prefix", "[UPS İzleme]")
     rows = _rows(inc)
+    if kind == "update" and any(k[0] == "__dalga__" for k in inc.get("fresh", [])) and inc.get("wave_at"):
+        rows = [dict(r, _since=inc["wave_at"] - 1) for r in rows]    # bu kesintide akuye gecenler
     nups = sum(1 for r in rows if r["type"] == "ups")
     host = socket.gethostname()
     if kind in ("start", "update", "test"):

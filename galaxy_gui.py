@@ -1222,19 +1222,19 @@ input[type=range]{padding:0;accent-color:var(--acc)}
  .tile .ts{display:none}.tile{padding:8px 12px}.tile .tv{font-size:21px}.ring{flex-basis:40px;height:40px}.tico{flex-basis:34px;height:34px}.tico svg{width:19px;height:19px}
  .ubody{grid-template-columns:100px 1fr}.gauge,.gauge svg{width:100px;height:85px}.gauge .gv{top:29px;font-size:21px}.gauge .gl{top:53px;font-size:9.5px}
  .bval{font-size:17px}.umet b{font-size:12.5px}.uh .nm{font-size:14px}.down{height:150px}.skel{height:150px}}
-#toasts{position:fixed;top:74px;left:84px;width:370px;max-width:calc(100vw - 24px);z-index:1000;display:none;flex-direction:column;gap:8px;pointer-events:none}
+#toasts{position:fixed;top:74px;right:16px;width:370px;max-width:calc(100vw - 24px);z-index:1000;display:none;flex-direction:column;gap:8px;pointer-events:none}
 #toasts.on{display:flex}#toasts>*{pointer-events:auto}
-.tbar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px}
+.tbar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:linear-gradient(var(--panel),var(--panel)),var(--bg);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px}
 .tbar b{flex:1;font-size:12.5px;padding-left:4px}.tbar button{border:1px solid var(--line2);background:var(--panel2);color:var(--txt);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .tbar button:hover{border-color:var(--acc)}.tbar button.on{background:var(--badbg);color:var(--bad);border-color:transparent}
-.toast{position:relative;display:flex;gap:10px;padding:11px 34px 11px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--st,var(--bad));box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer;animation:tin .25s ease-out}
-@keyframes tin{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+.toast.new{animation:tin .25s ease-out}.toast{position:relative;display:flex;gap:10px;padding:11px 34px 11px 12px;border-radius:12px;background:linear-gradient(var(--panel),var(--panel)),var(--bg);border:1px solid var(--line2);border-left:4px solid var(--st,var(--bad));box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer}
+@keyframes tin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 .toast .ti{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--st) 18%,transparent);color:var(--st)}
 .toast .ti svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .toast .tt{font-size:13.5px;font-weight:700;line-height:1.3}.toast .tm{font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4}
 .toast .tx{position:absolute;top:6px;right:6px;border:0;background:none;color:var(--dim);font-size:17px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}.toast .tx:hover{color:var(--txt);background:var(--panel2)}
 .toast .tc{font-size:11px;color:var(--dim2);margin-top:4px}.tmore{font-size:11.5px;color:var(--dim);text-align:center}
-@media (max-width:900px){#toasts{left:12px;top:64px}}
+@media (max-width:900px){#toasts{right:12px;top:64px}}
 </style></head><body>
 <div id="toasts"><div class="tbar"><b id="tTitle">Uyarılar</b><button id="tSnd" title="Sesli uyarıyı kalıcı olarak kapat/aç (Bildirimler sayfasındaki ayarla aynı)">Sesi kapat</button><button id="tSnooze" title="5 dakika boyunca yeni açılır uyarı gösterme ve ses çalma">5 dk sustur</button><button id="tClr" title="Uyarıları kapat">×</button></div><div id="tList" style="display:flex;flex-direction:column;gap:8px"></div></div>
 <div class="app" id="app">
@@ -2094,7 +2094,7 @@ function akey(n){ let t=_fold(n).trim(); if(t.startsWith('bitti: '))t=t.slice(7)
   for(const l of VALUE_LABELS)if(t.startsWith(l+':'))return l; return t.replace(/:\s*(evet|var|aktif|yes|on|true|açık)$/,'').trim()}
 function prettyAl(n){ let t=String(n).replace(/^Bitti: /,''); const m=t.match(/^(\d+) alarm bildiriliyor/); if(m)return 'Kartta '+m[1]+' alarm (adları okunamadı)';
   if(/^İletişim yok/.test(t))return 'İletişim yok'; return t.replace(/\s*\((izleme başladığında aktifti|sıfırlamada hâlâ aktifti)\)$/,'').replace(/:\s*EVET$/,'').replace(/^(Aküde geçen süre|Kalan süre):.*$/,'$1')}
-const BATT_KEYS=['aküde çalışıyor','şebeke yok','çıkış kaynağı','aküde geçen süre'];
+const BATT_KEYS=['aküde çalışıyor','çıkış kaynağı','aküde geçen süre'];
 function groupActive(acts){ const m=new Map(); acts.forEach(a=>{ const k=a.down?'__iletisim__':(a.key||akey(a.name)); let g=m.get(k);
     if(!g){g={key:k,name:a.down?'İletişim yok':prettyAl(a.name),raw:a.name,devs:[],down:a.down,batt:BATT_KEYS.includes(k),esik:a.kind==='esik',sev:sevOf(a)};m.set(k,g)} if(!g.devs.includes(a.d))g.devs.push(a.d)});
   return [...m.values()].sort((a,b)=>(b.down-a.down)||(b.batt-a.batt)||(b.sev-a.sev)||(b.devs.length-a.devs.length)||a.name.localeCompare(b.name,'tr'))}
@@ -2307,10 +2307,10 @@ const SND={on:localStorage.getItem('snOn')!=='0', rep:+(localStorage.getItem('sn
 if(!localStorage.getItem('snT3')&&localStorage.getItem('snType'))SND.t[3]=localStorage.getItem('snType');     // eski tek ses ayari
 if(!localStorage.getItem('snT0')&&localStorage.getItem('snClear')==='0')SND.t[0]='none';
 const usesFile=()=>Object.values(SND.t).includes('file');
-let ACX=null, SEEN=null, RINGING=false, LAST_RING=0, RING_TIMER=null;
+let ACX=null, SEEN=null, RINGING=false, LAST_RING=0, RING_TIMER=null, PLAY_END=0;
 let MASTER=null;
 function master(a){ if(!MASTER){MASTER=a.createGain();MASTER.connect(a.destination)} return MASTER}
-function stopSound(){ if(MASTER){try{MASTER.disconnect()}catch(e){} MASTER=null} }
+function stopSound(){ PLAY_END=0; if(MASTER){try{MASTER.disconnect()}catch(e){} MASTER=null} }
 function actx(){ if(!ACX){const C=window.AudioContext||window.webkitAudioContext; if(C)ACX=new C()} return ACX}
 function unlockAudio(){ const a=actx(); if(a&&a.state==='suspended')a.resume(); if(usesFile()&&!SND_BUF)loadSoundFile(); setTimeout(updMute,100)}
 document.addEventListener('pointerdown',unlockAudio); document.addEventListener('keydown',unlockAudio);
@@ -2339,7 +2339,12 @@ function gong(a,g,t){ [[659,0],[523,0.75],[659,1.6],[523,2.35]].forEach(([f,d])=
     v.gain.setValueAtTime(0.0001,t+d); v.gain.exponentialRampToValueAtTime(g*[0.7,0.25,0.1][j],t+d+0.015); v.gain.exponentialRampToValueAtTime(0.0001,t+d+1.4);
     o.connect(v); v.connect(master(a)); o.start(t+d); o.stop(t+d+1.45)})})}
 function chimeT(a,g,t){ tone(a,880,t,0.35,'sine',g*0.7); tone(a,1318,t+0.18,0.5,'sine',g*0.7)}
+// Calan sesin ne zaman bitecegi: ses calarken gelen yeni alarmlar ayni sese dahil olur, bastan baslatmaz
+const SND_LEN={beep:2,triple:1.3,gong:3.8,chime:0.8,raid:11};
+const sndLen=type=>type==='file'?(SND_BUF?SND_BUF.duration:11):(SND_LEN[type]||11);
+const playing=()=>Date.now()<PLAY_END;
 function playType(type,g){ const a=actx(); if(!a||a.state!=='running')return false; if(!type||type==='none')return true; const t=a.currentTime+0.05;
+  PLAY_END=Math.max(PLAY_END,Date.now()+sndLen(type)*1000+300);
   if(type==='file'){ if(SND_BUF)playFile(a,g,t); else airRaid(a,g,t) }
   else if(type==='beep')beep(a,g,t); else if(type==='triple')triple(a,g,t); else if(type==='gong')gong(a,g,t); else if(type==='chime')chimeT(a,g,t); else airRaid(a,g,t); return true}
 function siren(sev){ return playType(SND.t[sev==null?3:sev],0.3*SND.vol/100)}
@@ -2353,9 +2358,9 @@ $('#snFile').onchange=async()=>{ const f=$('#snFile').files[0]; if(!f)return; $(
 function chime(){ playType(SND.t[0],0.3*SND.vol/100)}
 function updMute(){ const blocked=SND.on&&RINGING&&(!ACX||ACX.state!=='running'); $('#muteBtn').classList.toggle('on',RINGING&&!blocked); $('#unlockBtn').classList.toggle('on',blocked)}
 let CUR_SEV=3, RING_SEV=0;
-// Gel-git: bir cihaz alarmdan cikip 5 dk icinde ayni onemde geri gelirse yeniden "yeni" sayilmaz (ses ve acilir uyari tekrarlanmaz)
+// Cihaz hafizasi (sayfa yenilenince ayni alarmlar icin yeniden calmamak icin) 5 dk tutulur
 const REARM_MS=5*60000;
-// ----- Acilir uyarilar (sol ust): en fazla 4, sesi kalici kapat, 5 dk sustur -----
+// ----- Acilir uyarilar (sag ust): en fazla 4, sesi kalici kapat, 5 dk sustur -----
 let TOASTS=[], TOAST_MORE=0, SNOOZE_UNTIL=+(localStorage.getItem('snoozeUntil')||0);
 const snoozed=()=>Date.now()<SNOOZE_UNTIL;
 const SEV_COL={3:'--bad',2:'--ser',1:'--warn',0:'--ok'};
@@ -2369,25 +2374,29 @@ function toastNew(acts,sev){ if(snoozed()||!acts.length)return; TOASTS=TOASTS.fi
 function toastClear(){ if(snoozed()||!TOASTS.length)return; TOASTS=TOASTS.filter(t=>!t.clear);
   const t={id:Date.now(),t:Date.now(),title:'Bütün alarmlar bitti',devs:[],ids:[],sev:0,more:0,clear:true}; TOASTS.unshift(t); TOASTS=TOASTS.slice(0,4); renderToasts();
   setTimeout(()=>{TOASTS=TOASTS.filter(x=>x!==t); renderToasts()},20000)}
-function renderToasts(){ const box=$('#toasts'); if(!box)return; const sn=snoozed();
+let TOAST_SHOWN=new Set();
+function renderBar(){ const box=$('#toasts'); if(!box)return; const sn=snoozed();
   box.classList.toggle('on',TOASTS.length>0||sn);
   $('#tSnd').textContent=SND.on?'Sesi kapat':'Sesi aç'; $('#tSnd').classList.toggle('on',!SND.on);
   if(sn){const r=Math.ceil((SNOOZE_UNTIL-Date.now())/1000); $('#tSnooze').textContent='Susturuldu '+Math.floor(r/60)+':'+String(r%60).padStart(2,'0')+' · geri al'; $('#tSnooze').classList.add('on')}
   else {$('#tSnooze').textContent='5 dk sustur'; $('#tSnooze').classList.remove('on')}
-  $('#tTitle').textContent=TOASTS.filter(t=>!t.clear).length?'Yeni alarmlar':(sn?'Uyarılar susturuldu':'Uyarılar');
-  $('#tList').innerHTML=TOASTS.map(t=>`<div class="toast" data-tid="${t.id}" style="--st:var(${SEV_COL[t.sev]||'--bad'})"><div class="ti">${t.clear?IC.ok:t.sev===3&&/akü|şebeke/i.test(t.title)?IC.batt:IC.alert}</div>
+  $('#tTitle').textContent=TOASTS.filter(t=>!t.clear).length?'Yeni alarmlar':(sn?'Uyarılar susturuldu':'Uyarılar')}
+function renderToasts(){ if(!$('#toasts'))return; renderBar();
+  $('#tList').innerHTML=TOASTS.map(t=>`<div class="toast${TOAST_SHOWN.has(t.id)?'':' new'}" data-tid="${t.id}" style="--st:var(${SEV_COL[t.sev]||'--bad'})"><div class="ti">${t.clear?IC.ok:t.sev===3&&/akü|şebeke/i.test(t.title)?IC.batt:IC.alert}</div>
     <div style="min-width:0"><div class="tt">${esc(t.title)}${t.devs.length>1?` · ${t.devs.length} cihaz`:''}</div>${t.devs.length?`<div class="tm">${esc(devList(t.devs))}</div>`:''}
     <div class="tc">${new Date(t.t).toLocaleTimeString('tr-TR')}${t.more>0?` · +${t.more} alarm türü daha`:''}</div></div><button class="tx" title="Kapat">×</button></div>`).join('')+
     (TOAST_MORE?`<div class="tmore">${TOAST_MORE} eski uyarı gizlendi · tamamı Alarmlar sayfasında</div>`:'');
+  TOAST_SHOWN=new Set(TOASTS.map(t=>t.id));
   $$('#tList .toast').forEach(el=>{ const t=TOASTS.find(x=>String(x.id)===el.dataset.tid);
     el.onclick=()=>{ if(t&&t.ids&&t.ids[0])openDrawer(t.ids[0]); else show('alarms')};
     el.querySelector('.tx').onclick=e=>{e.stopPropagation(); TOASTS=TOASTS.filter(x=>x!==t); if(!TOASTS.length)TOAST_MORE=0; renderToasts()}})}
-setInterval(()=>{ if(SNOOZE_UNTIL&&!snoozed()){SNOOZE_UNTIL=0;localStorage.removeItem('snoozeUntil')} if(SNOOZE_UNTIL||TOASTS.length)renderToasts()},1000);
-function ringAlarm(){ if(!SND.on||!RINGING||!CUR_SEV||snoozed())return; siren(CUR_SEV); RING_SEV=CUR_SEV; LAST_RING=Date.now(); clearTimeout(RING_TIMER);
+setInterval(()=>{ if(SNOOZE_UNTIL&&!snoozed()){SNOOZE_UNTIL=0;localStorage.removeItem('snoozeUntil')} if(SNOOZE_UNTIL||TOASTS.length)renderBar()},1000);
+function ringAlarm(){ if(!SND.on||!RINGING||!CUR_SEV||snoozed())return; if(playing())stopSound(); siren(CUR_SEV); RING_SEV=CUR_SEV; LAST_RING=Date.now(); clearTimeout(RING_TIMER);
   if(SND.rep>0)RING_TIMER=setTimeout(()=>{ if(RINGING)ringAlarm() },SND.rep*1000); updMute()}
-// Ses: alarm KIMLIGI (key) degisince calar; "Aküde geçen süre: 87 sn" gibi deger degisimleri sayilmaz.
-// Yalnizca alarmsiz bir cihaz alarma gecince calar (sessize alindiktan sonra da). Alarmdaki bir cihaza
-// yeni alarm eklenmesi ya da 1 dk icinde gidip gelen alarm sireni bastan baslatmaz. Bitti sesi yalnizca butun alarmlar bitince bir kez calar.
+// Ses: alarmsiz bir cihaz alarma gecince (ya da cihazin alarm onemi yukselince) calar.
+// Ses CALARKEN gelen yeni alarmlar (40 tane de olsa) ayni sese dahil olur, ses bastan baslamaz.
+// Ses bittikten sonra gelen yeni alarm yeniden caldirir. Daha onemli bir alarm gelirse (or. esikten kritige) hemen o ses calar.
+// Alarmdaki bir cihaza yeni alarm eklenmesi ve deger degisimleri ("Aküde geçen süre: 87 sn") caldirmaz. Bitti sesi butun alarmlar bitince bir kez calar.
 let SEEN_DEV=null;
 let SEV_DEV=new Map();
 function soundCheck(){ if(!FS)return; const acts=FS.running?activeAlarms(FS.devices||[]):[];
@@ -2400,13 +2409,13 @@ function soundCheck(){ if(!FS)return; const acts=FS.running?activeAlarms(FS.devi
     SEEN=fresh?new Set(old.keys):new Set(); SEEN_DEV=new Map((fresh?old.devs:[]).map(k=>[k,Date.now()])); SEV_DEV=new Map(fresh?Object.entries(old.sev||{}):[]);
     if(fresh&&old.ringing&&keys.size)RINGING=true; else if(!fresh&&keys.size){SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,Date.now())); SEV_DEV=new Map(sevNow); RINGING=audible(CUR_SEV); ringAlarm(); toastNew(acts,CUR_SEV); saveSes(); updMute(); return}
     if(RINGING)ringAlarm() }
-  const prevDevs=new Set([...SEEN].map(k=>k.split('|')[0])), now=Date.now(), isNew=k=>!SEEN_DEV.has(k)||now-SEEN_DEV.get(k)>REARM_MS||sevNow.get(k)>(+SEV_DEV.get(k)||0);
+  const prevDevs=new Set([...SEEN].map(k=>k.split('|')[0])), now=Date.now(), isNew=k=>!prevDevs.has(k)||sevNow.get(k)>(+SEV_DEV.get(k)||0);
   const newDevs=[...devs].filter(isNew), gone=[...SEEN].some(k=>!keys.has(k)), newSev=Math.max(0,...newDevs.map(k=>sevNow.get(k)));
-  if(newDevs.length&&audible(newSev)&&!snoozed()){ const was=RINGING, up=newSev>(RING_SEV||0); RINGING=true; if(!was||up||Date.now()-LAST_RING>20000){RING_SEV=CUR_SEV;ringAlarm()} }
+  if(newDevs.length&&audible(newSev)&&!snoozed()){ const up=newSev>(RING_SEV||0); RINGING=true; if(!playing()||up){RING_SEV=CUR_SEV;ringAlarm()} }
   else if(gone&&!keys.size&&SND.on)chime();
   if(!keys.size&&RINGING){RINGING=false;RING_SEV=0;clearTimeout(RING_TIMER);stopSound()} SEEN=keys; devs.forEach(k=>SEEN_DEV.set(k,now));
   sevNow.forEach((v,k)=>SEV_DEV.set(k,v)); [...SEV_DEV.keys()].forEach(k=>{ if(!devs.has(k)&&now-(SEEN_DEV.get(k)||0)>REARM_MS)SEV_DEV.delete(k)});
-  const entered=[...devs].filter(k=>!prevDevs.has(k)||newDevs.includes(k)); // gel-git: ses yok ama acilir uyari var
+  const entered=newDevs;
   if(entered.length)toastNew(acts.filter(a=>entered.includes(a.d.device.id)),Math.max(0,...entered.map(k=>sevNow.get(k)))); else if(gone&&!keys.size)toastClear();
   saveSes(); updMute()}
 function saveSes(){ try{localStorage.setItem('sesDurumu',JSON.stringify({t:Date.now(),keys:[...SEEN],devs:[...SEEN_DEV.keys()].filter(k=>Date.now()-SEEN_DEV.get(k)<REARM_MS),sev:Object.fromEntries(SEV_DEV),ringing:RINGING}))}catch(e){} }

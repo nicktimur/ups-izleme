@@ -1253,43 +1253,60 @@ def mge_web_alarm_name(text):
 WEB_ERR = {}      # host -> son web okuma hatasinin kisa aciklamasi (alarm satirinda gosterilir)
 
 
-def fetch_mge_web_alarms(host, timeout=3.0, user="MGEUPS", password="MGEUPS"):
-    """Kartin web sayfasindan aktif alarmlari okur (sadece GET). Sayfa yoksa None (sebep WEB_ERR[host])."""
+EVENT_LOG_HOSTS = set()   # alarm sayfasi bos cikan kartlar (Galaxy PW): dogrudan olay kaydi okunur
+
+
+def _auth_heads(user, password):
     import base64
+    return [{}, {"Authorization": "Basic " + base64.b64encode(("%s:%s" % (user, password)).encode()).decode()}]
+
+
+def _from_event_log(host, timeout, user, password, why):
+    """Olay kaydindan suren alarmlar; okunamazsa None (sebep WEB_ERR[host])."""
+    log = fetch_mge_event_log(host, timeout, user, password)
+    if log is None:
+        WEB_ERR[host] = (why + "; " if why else "") + WEB_ERR.get(host, "olay kaydı okunamadı")
+        return None
+    EVENT_LOG_HOSTS.add(host)
+    act = active_from_event_log(log)
+    if not act:
+        WEB_ERR[host] = "olay kaydında süren alarm bulunamadı"
+        return None
+    WEB_ERR.pop(host, None)
+    return [{"time": a["since"], "text": a["name"], "severity": "", "event_log": True} for a in act]
+
+
+def fetch_mge_web_alarms(host, timeout=3.0, user="MGEUPS", password="MGEUPS"):
+    """Kartin web sayfasindan aktif alarmlari okur (sadece GET). Sayfa yoksa None (sebep WEB_ERR[host]).
+    Alarm sayfasi bos/okunamaz ise kartin olay kaydina (pagelogevent.csv) bakilir."""
     import urllib.error
     import urllib.request
+    if host in EVENT_LOG_HOSTS:                   # Galaxy PW: bos sayfayi her seferinde beklemeyelim
+        return _from_event_log(host, timeout, user, password, "")
     url = "http://%s/ups_propAlarms.htm" % host
-    heads = [{}, {"Authorization": "Basic " + base64.b64encode(("%s:%s" % (user, password)).encode()).decode()}]
-    for h in heads:
+    why = ""
+    for h in _auth_heads(user, password):
         try:
             req = urllib.request.Request(url, headers=dict(h, **{"User-Agent": "ups-izleme"}))
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 html = r.read().decode("latin-1", "replace")
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                WEB_ERR[host] = "web sayfası parola istiyor"
+                why = "web sayfası parola istiyor"
                 continue
-            WEB_ERR[host] = "web sayfası HTTP %d" % e.code
-            return None
+            why = "web sayfası HTTP %d" % e.code
+            break
         except Exception as e:
             t = "%s %s" % (type(e).__name__, e)
-            WEB_ERR[host] = ("web sayfası %d sn içinde cevap vermedi" % timeout) if "timed out" in t or "timeout" in t.lower() \
+            why = ("web sayfası %d sn içinde cevap vermedi" % timeout) if "timed out" in t or "timeout" in t.lower() \
                 else ("web sayfasına bağlanılamadı (%s)" % t[:60])
-            return None
+            break
         if "Alarm Description" not in html and "listline" not in html:
-            WEB_ERR[host] = "web sayfasında alarm tablosu yok"
-            log = fetch_mge_event_log(host, timeout)        # Galaxy PW: alarm sayfasi bos, olay kaydi var
-            if log is not None:
-                act = active_from_event_log(log)
-                if not act:
-                    WEB_ERR[host] = "alarm sayfası boş, olay kaydında da süren alarm yok"
-                    return None
-                WEB_ERR.pop(host, None)
-                return [{"time": a["since"], "text": a["name"], "severity": "", "event_log": True} for a in act]
-            return None
+            return _from_event_log(host, timeout, user, password, "web sayfasında alarm tablosu yok")
         WEB_ERR.pop(host, None)
         return parse_mge_web_alarms(html)
-    return None
+    # Alarm sayfasi hic okunamadi: yine de olay kaydini dene (kart alarm aninda yavas olabilir)
+    return _from_event_log(host, timeout, user, password, why)
 
 
 # Galaxy PW gibi kartlarda alarm sayfasi bos gelir; olay kaydi (pagelogevent.csv) okunur ve
@@ -1353,17 +1370,29 @@ def active_from_event_log(text, hours=24):
     return out
 
 
-def fetch_mge_event_log(host, timeout=6.0):
-    """Kartin olay kaydini CSV olarak indirir (sadece GET). Olmazsa None."""
+def fetch_mge_event_log(host, timeout=6.0, user="MGEUPS", password="MGEUPS"):
+    """Kartin olay kaydini CSV olarak indirir (sadece GET; parola isterse kartin varsayilan
+    web hesabiyla bir kez daha dener). Olmazsa None (sebep WEB_ERR[host])."""
+    import urllib.error
     import urllib.request
-    try:
-        req = urllib.request.Request("http://%s/pagelogevent.csv" % host, headers={"User-Agent": "ups-izleme"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            text = r.read(400000).decode("latin-1", "replace")
-    except Exception as e:
-        WEB_ERR[host] = "olay kaydı okunamadı (%s)" % ("%s %s" % (type(e).__name__, e))[:60]
+    for h in _auth_heads(user, password):
+        try:
+            req = urllib.request.Request("http://%s/pagelogevent.csv" % host, headers=dict(h, **{"User-Agent": "ups-izleme"}))
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                text = r.read(400000).decode("latin-1", "replace")
+        except urllib.error.HTTPError as e:
+            WEB_ERR[host] = "olay kaydı HTTP %d" % e.code
+            if e.code == 401:
+                continue
+            return None
+        except Exception as e:
+            WEB_ERR[host] = "olay kaydı okunamadı (%s)" % ("%s %s" % (type(e).__name__, e))[:60]
+            return None
+        if "Description" in text[:200]:
+            return text
+        WEB_ERR[host] = "olay kaydı beklenen biçimde değil"
         return None
-    return text if "Description" in text[:200] else None
+    return None
 
 
 def _web_alarm_items(rows):

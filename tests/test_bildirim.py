@@ -219,8 +219,31 @@ grun(284); gset(UP[:5], True); grun(44); gset(UP[:5], False)                    
 grun(142); gset(UP[:3] + UP[5:], True); grun(30); gset(UP[:3], False); grun(648); gset(UP[5:], False)   # 3. kesinti ~11 dk
 grun(400)
 subs = [x[1] for x in GG]
-check(Ng.inc is None and len(GG) <= 3, "gel-git: 3 kesinti tek olay, %d e-posta (eskiden 5): %s" % (len(GG), subs))
+check(Ng.inc is None and len(GG) == 4, "gel-git: 3 kesinti tek olay, her kesinti icin e-posta + ozet = 4 (eskiden 5): %s" % subs)
+check("2. kez" in subs[1] and "3. kez" in subs[2], "her yeni kesinti ayri e-posta: " + str(subs))
 check("aküye geçti" in subs[0] and "7/8" in subs[0], "ilk e-posta akuye gecen cihaz sayisini veriyor: " + subs[0])
 check("3 kez kesildi" in subs[-1] and "Normale döndü" in subs[-1], "ozet kac kez kesildigini soyluyor: " + subs[-1])
 check(GG[0][0] - t0 >= 60, "ilk e-posta toplama suresinden once gitmiyor")
+
+# Galaxy PW: alarm sayfasi bos / yavas / 404 ya da olay kaydi parola isterse de adlar olay kaydindan okunur
+import http.server as _hs
+_LOGW = "2026/12/13 21:10:00\nDate, Time ,Description\n2026/12/13,21:02:52,Utility failure\n2026/12/13,21:02:53,Output on battery\n"
+_MW = {}
+class _HW(_hs.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path.startswith("/ups_propAlarms"):
+            if _MW["page"] == "slow": time.sleep(1.5)
+            if _MW["page"] == "404": self.send_response(404); self.end_headers(); return
+            self.send_response(200); self.end_headers(); self.wfile.write(b"<html></html>"); return
+        if _MW.get("auth") and "Authorization" not in self.headers:
+            self.send_response(401); self.end_headers(); return
+        self.send_response(200); self.end_headers(); self.wfile.write(_LOGW.encode())
+_sw = _hs.ThreadingHTTPServer(("127.0.0.1", 0), _HW); threading.Thread(target=_sw.serve_forever, daemon=True).start()
+_hw = "127.0.0.1:%d" % _sw.server_port
+for _m in ({"page": "blank"}, {"page": "slow"}, {"page": "404"}, {"page": "blank", "auth": 1}):
+    _MW.clear(); _MW.update(_m); g.EVENT_LOG_HOSTS.clear()
+    _r = g.fetch_mge_web_alarms(_hw, timeout=0.5)
+    check(_r and [x["text"] for x in _r] == ["Aküde çalışıyor", "Şebeke arızası"], "Galaxy PW olay kaydi okunuyor (%s): %s" % (_m, _r or g.WEB_ERR.get(_hw)))
+_sw.shutdown()
 print("bildirim: tamam")
